@@ -69,25 +69,30 @@ sniffer:
 
 group-anchor:
   node-exclude: &node-exclude "(?i)官网|流量|到期|剩余|邀请|返利|机场|订阅|通知|频道|过期|重置|套餐|网址|公告|群组|距离|Traffic|Expire"
+  # 出口组：只收自建美国节点（DMIT / PPFlight / RackNerd·RN）
+  node-allow: &node-allow "(?i)DMIT|PPFlight|RackNerd|(^|[^A-Za-z])RN([^A-Za-z]|$)"
+  node-exclude-out: &node-exclude-out "(?i)官网|流量|到期|剩余|邀请|返利|机场|订阅|通知|频道|过期|重置|套餐|网址|公告|群组|距离|Traffic|Expire|千速|HK|TW|SG|JP"
   url-test: &url-test
     type: url-test
     include-all: true
-    exclude-filter: *node-exclude
+    filter: *node-allow
+    exclude-filter: *node-exclude-out
     url: https://cp.cloudflare.com/generate_204
     expected-status: 204
-    interval: 60
-    timeout: 3000
+    interval: 300
+    timeout: 5000
     max-failed-times: 2
-    tolerance: 50
+    tolerance: 150
     lazy: true
   fallback: &fallback
     type: fallback
     include-all: true
-    exclude-filter: *node-exclude
+    filter: *node-allow
+    exclude-filter: *node-exclude-out
     url: https://cp.cloudflare.com/generate_204
     expected-status: 204
-    interval: 30
-    timeout: 2000
+    interval: 180
+    timeout: 5000
     max-failed-times: 1
     lazy: true
 
