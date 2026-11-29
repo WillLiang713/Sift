@@ -134,9 +134,9 @@ def default_expectations() -> Sequence[Expectation]:
     """Per-template product contract.
 
     ``Sift`` is the mainland whitelist: private / custom-direct-domain /
-    custom-direct-ip / apple-cn / games-cn / cn / cnip / steam-cdn-ip and
-    mainland IPs go direct, telegram domain and ``proxy`` go to 节点选择
-    (telegram before cn),
+    custom-direct-ip / apple-cn / microsoft-cn / games-cn / cn / cnip /
+    steam-cdn-ip and mainland IPs go direct, telegram domain and ``proxy`` go
+    to 节点选择 (telegram before cn),
     AI fall through to 节点选择, everything else is proxied. ``Sift-GFW`` proxies
     ``telegram`` + ``gfw``, everything else goes direct. ``Sift-Full`` uses
     DustinWin service sets plus custom-direct-domain / custom-direct-ip and
@@ -153,11 +153,13 @@ def default_expectations() -> Sequence[Expectation]:
                         "cmp1-hkg1.steamserver.net", "45.121.184.5", "198.41.192.1",
                         "adobe.com", "pool.ntp.org", "steamcdn-a.akamaihd.net",
                         "apps.apple.com", "iosapps.itunes.apple.com",
-                        "appleid.cdn-apple.com")
+                        "appleid.cdn-apple.com",
+                        "www.microsoft.com", "download.windowsupdate.com")
     whitelist_proxy = ("play.googleapis.com", "googleapis.cn", "services.googleapis.cn",
                        "xn--ngstr-lra8j.com", "github.com", "8.8.8.8", "149.154.167.50",
                        "unlisted-sift-probe-73921.com",
-                       "store.steampowered.com", "steamcommunity.com", "web.telegram.org")
+                       "store.steampowered.com", "steamcommunity.com", "web.telegram.org",
+                       "office.com", "onedrive.live.com")
     whitelist_ai = ("chatgpt.com", "openai.com", "claude.ai")
     gfwlist_direct = ("localhost", "www.baidu.com", "www.qq.com", "www.taobao.com",
                       "www.bilibili.com", "192.168.1.1", "223.5.5.5", "8.8.8.8",
@@ -368,7 +370,7 @@ def main() -> int:
     print(f"SUMMARY: {fails} FAIL, {warns} WARN")
     print("Notes:")
     print("  - Domain-only diagnosis; pure IP providers skipped for domain probes.")
-    print("  - Sift is the mainland whitelist: private / custom-direct / games-cn / cn / cnip / steam-cdn-ip direct, telegram+proxy before cn, rest proxied.")
+    print("  - Sift is the mainland whitelist: private / custom-direct / apple-cn / microsoft-cn / games-cn / cn / cnip / steam-cdn-ip direct, telegram+proxy before cn, rest proxied.")
     print("  - Sift-GFW is the GFWlist: only the gfw set is proxied, everything else direct.")
     print("  - Sift-Full uses DustinWin service sets plus custom-direct-domain and steam-cdn-ip; CN Apple/Microsoft/games go to 全球直连. google-cn is not loaded. Telegram domain before proxy, MATCH to 漏网之鱼.")
     print("  - Steam download path: cm.steampowered.com / steamserver.net pick the region, steamcontent.com carries the payload.")

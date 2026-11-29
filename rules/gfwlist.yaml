@@ -17,7 +17,7 @@ dns-anchor:
 dns:
   enable: true
   cache-algorithm: arc
-  listen: ":53"
+  listen: 127.0.0.1:1053
   ipv6: false
   enhanced-mode: fake-ip
   fake-ip-range: 198.18.0.1/16
@@ -32,6 +32,8 @@ dns:
     - 223.5.5.5
     - 119.29.29.29
   proxy-server-nameserver: *domestic-dns
+  direct-nameserver: *domestic-dns
+  direct-nameserver-follow-policy: false
   nameserver: *domestic-dns
   nameserver-policy:
     "+.jsdelivr.net": *domestic-dns
@@ -101,8 +103,8 @@ proxy-groups:
     exclude-filter: *node-exclude
 
 rule-anchor:
-  mrs-domain: &mrs-domain {type: http, behavior: domain, format: mrs, interval: 86400, proxy: DIRECT}
-  mrs-ip: &mrs-ip {type: http, behavior: ipcidr, format: mrs, interval: 86400, proxy: DIRECT}
+  mrs-domain: &mrs-domain {type: http, behavior: domain, format: mrs, interval: 86400, proxy: DIRECT, size-limit: 10485760}
+  mrs-ip: &mrs-ip {type: http, behavior: ipcidr, format: mrs, interval: 86400, proxy: DIRECT, size-limit: 10485760}
 
 rule-providers:
   fakeip-filter:

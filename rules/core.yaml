@@ -17,7 +17,7 @@ dns-anchor:
 dns:
   enable: true
   cache-algorithm: arc
-  listen: ":53"
+  listen: 127.0.0.1:1053
   ipv6: false
   enhanced-mode: fake-ip
   fake-ip-range: 198.18.0.1/16
@@ -27,6 +27,7 @@ dns:
     - RULE-SET,private,real-ip
     - RULE-SET,custom-direct-domain,real-ip
     - RULE-SET,apple-cn,real-ip
+    - RULE-SET,microsoft-cn,real-ip
     - RULE-SET,games-cn,real-ip
     - RULE-SET,telegram,fake-ip
     - RULE-SET,proxy,fake-ip
@@ -36,10 +37,12 @@ dns:
     - 223.5.5.5
     - 119.29.29.29
   proxy-server-nameserver: *domestic-dns
+  direct-nameserver: *domestic-dns
+  direct-nameserver-follow-policy: false
   nameserver: *overseas-dns
   nameserver-policy:
     "+.jsdelivr.net": *domestic-dns
-    "rule-set:private,custom-direct-domain,apple-cn,games-cn": *domestic-dns
+    "rule-set:private,custom-direct-domain,apple-cn,microsoft-cn,games-cn": *domestic-dns
     "rule-set:telegram,proxy": *overseas-dns
     "rule-set:cn": *domestic-dns
 
@@ -106,8 +109,8 @@ proxy-groups:
     exclude-filter: *node-exclude
 
 rule-anchor:
-  mrs-domain: &mrs-domain {type: http, behavior: domain, format: mrs, interval: 86400, proxy: DIRECT}
-  mrs-ip: &mrs-ip {type: http, behavior: ipcidr, format: mrs, interval: 86400, proxy: DIRECT}
+  mrs-domain: &mrs-domain {type: http, behavior: domain, format: mrs, interval: 86400, proxy: DIRECT, size-limit: 10485760}
+  mrs-ip: &mrs-ip {type: http, behavior: ipcidr, format: mrs, interval: 86400, proxy: DIRECT, size-limit: 10485760}
 
 rule-providers:
   fakeip-filter:
@@ -126,6 +129,10 @@ rule-providers:
     <<: *mrs-domain
     path: ./ruleset/apple-cn.mrs
     url: https://fastly.jsdelivr.net/gh/DustinWin/ruleset_geodata@mihomo-ruleset/apple-cn.mrs
+  microsoft-cn:
+    <<: *mrs-domain
+    path: ./ruleset/microsoft-cn.mrs
+    url: https://fastly.jsdelivr.net/gh/DustinWin/ruleset_geodata@mihomo-ruleset/microsoft-cn.mrs
   games-cn:
     <<: *mrs-domain
     path: ./ruleset/games-cn.mrs
@@ -165,6 +172,7 @@ rules:
   - RULE-SET,custom-direct-domain,DIRECT
   - RULE-SET,custom-direct-ip,DIRECT,no-resolve
   - RULE-SET,apple-cn,DIRECT
+  - RULE-SET,microsoft-cn,DIRECT
   - RULE-SET,games-cn,DIRECT
   - RULE-SET,telegram,节点选择
   - RULE-SET,proxy,节点选择
