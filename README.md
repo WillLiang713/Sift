@@ -16,7 +16,7 @@
 | [gfwlist.yaml](./rules/gfwlist.yaml) | GFWlist | GFWlist 域名走节点，其余直连。 |
 | [full.yaml](./rules/full.yaml) | 完整服务组 | 按国内、AI、流媒体、游戏和 Telegram 等服务分组。 |
 
-规则集会从上游自动更新（单文件 `size-limit` 上限 10 MiB），配置不包含节点。DNS 默认监听 `127.0.0.1:1053`（依赖客户端 TUN `dns-hijack` 或客户端接管，不再监听局域网 `:53`），直连出站强制使用国内 DoH（`direct-nameserver`）。
+规则集会从上游自动更新（单文件 `size-limit` 上限 10 MiB），配置不包含节点。DNS 默认监听 `127.0.0.1:1053`（依赖客户端 TUN `dns-hijack` 或客户端接管，不再监听局域网 `:53`），直连出站强制使用国内 DoH（`direct-nameserver`）。OpenWrt 上的 nikki 等客户端会用 LuCI mixin（如 `nikki.mixin.dns_listen`）覆盖模板的 `listen`，这类部署要改监听端口需同时改 mixin，模板里的 `listen` 不生效。
 
 ## 开源许可
 
