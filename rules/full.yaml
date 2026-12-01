@@ -25,6 +25,7 @@ dns:
   fake-ip-filter:
     - RULE-SET,fakeip-filter,real-ip
     - RULE-SET,private,real-ip
+    - RULE-SET,steam-cdn-domain,real-ip
     - RULE-SET,custom-direct-domain,real-ip
     - RULE-SET,apple-cn,real-ip
     - RULE-SET,microsoft-cn,real-ip
@@ -45,7 +46,7 @@ dns:
   nameserver: *overseas-dns
   nameserver-policy:
     "+.jsdelivr.net": *domestic-dns
-    "rule-set:private,custom-direct-domain,apple-cn,microsoft-cn,games-cn": *domestic-dns
+    "rule-set:private,steam-cdn-domain,custom-direct-domain,apple-cn,microsoft-cn,games-cn": *domestic-dns
     "rule-set:ai,games,media,telegram,proxy": *overseas-dns
     "rule-set:cn": *domestic-dns
 
@@ -218,6 +219,10 @@ rule-providers:
     <<: *mrs-domain
     path: ./ruleset/games-cn.mrs
     url: https://fastly.jsdelivr.net/gh/WillLiang713/sift-ruleset-mirror@main/ruleset/games-cn.mrs
+  steam-cdn-domain:
+    <<: *mrs-domain
+    path: ./ruleset/steam-cdn-domain.mrs
+    url: https://fastly.jsdelivr.net/gh/WillLiang713/sift-ruleset-mirror@main/ruleset/steam-cdn-domain.mrs
   steam-cdn-ip:
     <<: *mrs-ip
     path: ./ruleset/steam-cdn-ip.mrs
@@ -266,11 +271,7 @@ rule-providers:
 rules:
   - RULE-SET,private,DIRECT
   - RULE-SET,privateip,DIRECT,no-resolve
-  - DOMAIN,abematv.akamaized.net,流媒体
-  - DOMAIN,assetshuluimcom-a.akamaihd.net,流媒体
-  - DOMAIN,avodmp4s3ww-a.akamaihd.net,流媒体
-  - DOMAIN,hboasia1-i.akamaihd.net,流媒体
-  - DOMAIN,blzddist1-a.akamaihd.net,游戏平台
+  - RULE-SET,steam-cdn-domain,全球直连
   - RULE-SET,custom-direct-domain,全球直连
   - RULE-SET,custom-direct-ip,全球直连,no-resolve
   - RULE-SET,apple-cn,全球直连
