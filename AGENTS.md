@@ -9,7 +9,8 @@ Sift 维护三档 Mihomo 无节点分流模板：`rules/core.yaml`（大陆白�
 ## 规则集格式（MRS）
 
 - **尽可能使用 MRS**（`format: mrs`）作为 rule-provider 交付格式，优先于 `.list` / classical 文本集，以降低加载体积与匹配开销、保证性能。
-- 三档模板的 domain / ipcidr 提供者默认走 MRS 锚点（如 `mrs-domain` / `mrs-ip`）；新增或更换规则源时，优先选上游已发布的 `.mrs`。单文件 `size-limit` 为 10 MiB（`10485760`）。
+- 三档模板的 domain / ipcidr 提供者默认走 MRS 锚点（如 `mrs-domain` / `mrs-ip`）；新增或更换规则源时，优先选上游已发布的 `.mrs`。
+- 三档 rule-provider 的单文件 `size-limit` 为 10 MiB（`10485760`）。
 - 仅当上游没有可用 MRS、或必须保留 classical 语义时，才允许临时使用其他格式，并在 PR 说明原因与回退计划。
 - 统一由 `fastly.jsdelivr.net` 交付 `WillLiang713/sift-ruleset-mirror@main/ruleset/<name>.mrs`。镜像每天从 GitHub raw 的上游分支同步。DustinWin 的 `@mihomo-ruleset` 在 jsDelivr 会解析到同名标签并按不可变内容长期缓存，无法跟进分支更新。镜像须使用分支 ref，并避免创建同名标签。Fastly 与 `cdn.jsdelivr.net` 同源同内容。`cdn.jsdelivr.net` 在中国移动直连会被 RST（2026-11 实测移动探测点 0/9，换域名后 9/9），而 provider 以 `proxy: DIRECT` 拉取，不要把主机改回去。
 - 不要把「能跑」当成「可以混用格式」：同一行为的规则集，有 MRS 就不要并行引入 `.list` / classical。
@@ -19,7 +20,7 @@ Sift 维护三档 Mihomo 无节点分流模板：`rules/core.yaml`（大陆白�
 三档共用：
 
 - 规则主源仍以 DustinWin 为主；Aethersailor / MetaCubeX 等仅作窄补充（如 Custom Direct、Steam CDN IP、Telegram 域名）。
-- `custom-direct-domain` / `custom-direct-ip` 及 `steam-cdn-ip`（Steam CDN IP 集）仅供 `core.yaml` 和 `full.yaml` 使用。Custom Direct 的直连优先级仅次于 private（与上游顺序一致）。
+- `custom-direct-domain` / `custom-direct-ip` 及 `steam-cdn-ip`（Steam CDN IP 集）仅供 `core.yaml` 和 `full.yaml` 使用。Custom Direct 在 `private` / `privateip` 和 Akamai 精确例外之后、`proxy` 之前。只有确认属于海外服务且被 `+.akamaihd.net` 或 `+.akamaized.net` 泛规则截胡的主机才可加入例外，新增主机使用 `DOMAIN` 精确匹配，保留 Custom Direct 的优先级。
 - 直连域名集合在 `fake-ip-filter` 标 `real-ip`，并让 `nameserver-policy` 走国内 DNS；`custom-direct-domain` 的策略项排在 `proxy` 之前。
 - `apple-cn` 在 `core.yaml` 与 `full.yaml` 一律直连（国内有 CDN，且 Apple 按出口 IP 判商店地区；`proxy` 集的 `+.apple.com` 会先吃掉它，必须把 `apple-cn` 排在 `proxy` 前面）；`gfwlist.yaml` 靠 `MATCH,DIRECT` 已直连，不重复引入。
 - `microsoft-cn` 在 `core.yaml` 与 `full.yaml` 一律直连（排在 `proxy` 前面，避免 Windows 更新与微软国内服务被 `proxy` 抢先命中）；`gfwlist.yaml` 靠 `MATCH,DIRECT` 已直连，不重复引入。
@@ -31,7 +32,7 @@ Sift 维护三档 Mihomo 无节点分流模板：`rules/core.yaml`（大陆白�
 
 `core.yaml` / `gfwlist.yaml`：策略组保持精简（节点选择 / 自动测速 / 故障转移 / 全部节点），不恢复品牌独立组。
 
-`full.yaml`：可有服务组与地区组；`apple-cn` / `microsoft-cn` / `games-cn` → 全球直连。流媒体使用 `media` 域名集，纯 IP 流量继续匹配后续规则。
+`full.yaml`：可有服务组与地区组；`apple-cn` / `microsoft-cn` / `games-cn` → 全球直连。流媒体匹配 `media` 域名集和明确的 Akamai 主机，纯 IP 流量继续匹配后续规则。
 
 ## 本地工具（tools/sift-route-debug）
 
@@ -46,7 +47,7 @@ python tools/sift-route-debug/scripts/explain_route.py rules/core.yaml 223.5.5.5
 
 - 全量检查用固定版本 Mihomo（默认 `v1.19.29`，`--version` / `--mihomo` 可覆盖），刷新模板声明的 MRS 缓存后执行路由矩阵并检查 `git diff`；缓存位于 `.cache/`，不提交。
 - 变更路由时同步 `matrix_route.py` 的 `default_expectations()`；增删脚本用例放在 `tools/sift-route-debug/tests/`。规则与来源以 YAML 为准，不硬编码其他来源。
-- 路由合同：`Sift` / `Sift-GFW` 私有域名与 IP 直连、不设品牌策略组；`Sift` 国内域名（含 Custom Direct、`apple-cn`、`microsoft-cn`）和大陆 IP 直连、其余代理；`Sift-GFW` 只有 `gfw` 域名代理、其余直连（含 Apple，靠 `MATCH,DIRECT`）；`Sift-Full` 按 DustinWin 服务集拆组（`apple-cn` / `microsoft-cn` / `games-cn` 进全球直连；不加载 `google-cn`，Chrome 下载、字体、FCM 与连通性检测留给 `proxy` 或服务组），未收录进漏网之鱼。
+- 路由合同：`Sift` / `Sift-GFW` 私有域名与 IP 直连、不设品牌策略组；`Sift` 国内域名（含 Custom Direct、`apple-cn`、`microsoft-cn`、`games-cn`）和大陆 IP 直连，明确的海外 Akamai 主机和其余未命中直连规则的流量走节点选择；`Sift-GFW` 的 `gfw` / `telegram` 域名和 `telegramip` 走节点选择，其余直连（含 Apple，靠 `MATCH,DIRECT`）；`Sift-Full` 按 DustinWin 服务集与 Akamai 精确例外拆组（`apple-cn` / `microsoft-cn` / `games-cn` 进全球直连；不加载 `google-cn`，Chrome 下载、字体、FCM 与 Google 连通性检测留给 `proxy` 或服务组），未收录进漏网之鱼。
 - 诊断限制：域名诊断不做 DNS 查询，会跳过 IP 规则；未收录域名在运行时可能因解析到大陆 IP 而直连，明确 IP 输入用于验证 IP 集。矩阵不能证明 DNS 上游出口、真实应答、嗅探或节点可用性，部署验证需单独执行。
 
 ## 修改与验证

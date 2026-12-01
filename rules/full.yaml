@@ -266,6 +266,11 @@ rule-providers:
 rules:
   - RULE-SET,private,DIRECT
   - RULE-SET,privateip,DIRECT,no-resolve
+  - DOMAIN,abematv.akamaized.net,流媒体
+  - DOMAIN,assetshuluimcom-a.akamaihd.net,流媒体
+  - DOMAIN,avodmp4s3ww-a.akamaihd.net,流媒体
+  - DOMAIN,hboasia1-i.akamaihd.net,流媒体
+  - DOMAIN,blzddist1-a.akamaihd.net,游戏平台
   - RULE-SET,custom-direct-domain,全球直连
   - RULE-SET,custom-direct-ip,全球直连,no-resolve
   - RULE-SET,apple-cn,全球直连

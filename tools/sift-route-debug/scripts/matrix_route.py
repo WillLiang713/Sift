@@ -69,6 +69,12 @@ DEFAULT_DOMAINS: List[str] = [
     "steamcontent.com",
     "steamserver.net",
     "steamcdn-a.akamaihd.net",
+    "abematv.akamaized.net",
+    "assetshuluimcom-a.akamaihd.net",
+    "avodmp4s3ww-a.akamaihd.net",
+    "hboasia1-i.akamaihd.net",
+    "blzddist1-a.akamaihd.net",
+    "probe.abematv.akamaized.net",
     "st.dl.eccdnx.com",
     "store.steampowered.com",
     "steamcommunity.com",
@@ -101,6 +107,7 @@ DEFAULT_DOMAINS: List[str] = [
     "x.com",
     "discord.com",
     "web.telegram.org",
+    "toncenter.com",
     "reddit.com",
     "www.baidu.com",
     "www.qq.com",
@@ -108,6 +115,9 @@ DEFAULT_DOMAINS: List[str] = [
     "www.bilibili.com",
     "adobe.com",
     "pool.ntp.org",
+    "cn.pool.ntp.org",
+    "msftconnecttest.com",
+    "msftncsi.com",
     "services.googleapis.cn",
     "192.168.1.1",
     "223.5.5.5",
@@ -135,12 +145,13 @@ def default_expectations() -> Sequence[Expectation]:
 
     ``Sift`` is the mainland whitelist: private / custom-direct-domain /
     custom-direct-ip / apple-cn / microsoft-cn / games-cn / cn / cnip /
-    steam-cdn-ip and mainland IPs go direct, telegram domain and ``proxy`` go
-    to 节点选择 (telegram before cn),
+    steam-cdn-ip and mainland IPs go direct. Exact Akamai exceptions before
+    Custom Direct and ``proxy`` both go to 节点选择.
     AI fall through to 节点选择, everything else is proxied. ``Sift-GFW`` proxies
-    ``telegram`` + ``gfw``, everything else goes direct. ``Sift-Full`` uses
+    ``telegram``, ``telegramip`` and ``gfw``, everything else goes direct. ``Sift-Full`` uses
     DustinWin service sets plus custom-direct-domain / custom-direct-ip and
-    steam-cdn-ip: Custom Direct wins over service groups, CN
+    steam-cdn-ip: exact Akamai exceptions reach their service groups before
+    Custom Direct. Custom Direct wins over the provider-based service rules. CN
     Apple/Microsoft/games go to 全球直连. ``google-cn`` is not loaded:
     ``gstatic.cn`` stays direct via ``cn``. The current ``proxy`` set
     matches ``google.cn`` first. Chrome downloads, fonts, FCM and connectivity
@@ -151,13 +162,15 @@ def default_expectations() -> Sequence[Expectation]:
                         "www.taobao.com", "www.bilibili.com", "192.168.1.1", "223.5.5.5",
                         "st.dl.eccdnx.com", "45.121.184.5", "198.41.192.1",
                         "adobe.com", "pool.ntp.org", "steamcdn-a.akamaihd.net",
+                        "cn.pool.ntp.org", "msftconnecttest.com", "msftncsi.com",
+                        "probe.abematv.akamaized.net",
                         "apps.apple.com", "iosapps.itunes.apple.com",
                         "appleid.cdn-apple.com",
                         "download.windowsupdate.com")
     whitelist_proxy = ("play.googleapis.com", "googleapis.cn", "services.googleapis.cn",
                        "xn--ngstr-lra8j.com", "github.com", "8.8.8.8", "149.154.167.50",
                        "unlisted-sift-probe-73921.com",
-                       "store.steampowered.com", "steamcommunity.com", "web.telegram.org",
+                       "store.steampowered.com", "steamcommunity.com", "web.telegram.org", "toncenter.com",
                        "office.com", "onedrive.live.com", "www.google.cn",
                        "www.microsoft.com", "cm.steampowered.com", "steamcontent.com",
                        "cmp1-hkg1.steamserver.net")
@@ -169,7 +182,15 @@ def default_expectations() -> Sequence[Expectation]:
                       "cm.steampowered.com", "steamcontent.com", "steamserver.net")
     gfwlist_proxy = ("www.google.com", "www.google.cn", "play.googleapis.com", "github.com",
                      "chatgpt.com", "openai.com", "www.youtube.com", "x.com", "discord.com",
-                     "149.154.167.50", "store.steampowered.com", "steamcommunity.com", "web.telegram.org")
+                     "149.154.167.50", "store.steampowered.com", "steamcommunity.com", "web.telegram.org",
+                     "toncenter.com")
+    akamai_exceptions = (
+        ("abematv.akamaized.net", "流媒体"),
+        ("assetshuluimcom-a.akamaihd.net", "流媒体"),
+        ("avodmp4s3ww-a.akamaihd.net", "流媒体"),
+        ("hboasia1-i.akamaihd.net", "流媒体"),
+        ("blzddist1-a.akamaihd.net", "游戏平台"),
+    )
     full_groups = (
         ("localhost", "DIRECT"),
         ("www.baidu.com", "全球直连"),
@@ -201,6 +222,7 @@ def default_expectations() -> Sequence[Expectation]:
         ("chatgpt.com", "AI"),
         ("github.com", "节点选择"),
         ("web.telegram.org", "Telegram"),
+        ("toncenter.com", "Telegram"),
         ("149.154.167.50", "Telegram"),
         ("icloud.com", "节点选择"),
         ("office.com", "节点选择"),
@@ -210,14 +232,19 @@ def default_expectations() -> Sequence[Expectation]:
         ("unlisted-sift-probe-73921.com", "漏网之鱼"),
         ("adobe.com", "全球直连"),
         ("pool.ntp.org", "全球直连"),
+        ("cn.pool.ntp.org", "全球直连"),
+        ("msftconnecttest.com", "全球直连"),
+        ("msftncsi.com", "全球直连"),
         ("steamcdn-a.akamaihd.net", "全球直连"),
+        ("probe.abematv.akamaized.net", "全球直连"),
     )
     return ([(d, [WHITELIST], {"DIRECT"}, "FAIL") for d in whitelist_direct]
             + [(d, [WHITELIST], {"节点选择"}, "FAIL") for d in whitelist_proxy]
             + [(d, [WHITELIST], {"节点选择"}, "FAIL") for d in whitelist_ai]
             + [(d, [GFWLIST], {"DIRECT"}, "FAIL") for d in gfwlist_direct]
             + [(d, [GFWLIST], {"节点选择"}, "FAIL") for d in gfwlist_proxy]
-            + [(d, [FULL], {policy}, "FAIL") for d, policy in full_groups])
+            + [(d, [WHITELIST, GFWLIST], {"节点选择"}, "FAIL") for d, _ in akamai_exceptions]
+            + [(d, [FULL], {policy}, "FAIL") for d, policy in full_groups + akamai_exceptions])
 
 
 def update_all_caches(cache_dir: Path, labels: Sequence[str]) -> bool:
@@ -371,9 +398,9 @@ def main() -> int:
     print(f"SUMMARY: {fails} FAIL, {warns} WARN")
     print("Notes:")
     print("  - Domain-only diagnosis; pure IP providers skipped for domain probes.")
-    print("  - Sift is the mainland whitelist: private / custom-direct / apple-cn / microsoft-cn / games-cn / cn / cnip / steam-cdn-ip direct, telegram+proxy before cn, rest proxied.")
-    print("  - Sift-GFW is the GFWlist: only the gfw set is proxied, everything else direct.")
-    print("  - Sift-Full uses DustinWin service sets plus custom-direct-domain and steam-cdn-ip; CN Apple/Microsoft/games go to 全球直连. google-cn is not loaded. Telegram domain before proxy, MATCH to 漏网之鱼.")
+    print("  - Sift and Sift-Full check exact Akamai exceptions before Custom Direct. CN Apple/Microsoft/games go direct.")
+    print("  - Sift proxies unmatched traffic. Sift-Full sends unmatched traffic to 漏网之鱼.")
+    print("  - Sift-GFW proxies gfw and Telegram domains and telegramip addresses, with a direct fallback.")
     print("  - Steam download path: cm.steampowered.com / steamserver.net pick the region, steamcontent.com carries the payload.")
     print("  - In-process RouteEngine reuses provider indexes across all probes.")
     if fails:
