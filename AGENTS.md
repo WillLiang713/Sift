@@ -24,7 +24,9 @@ Sift 维护三档 Mihomo 无节点分流模板：`rules/core.yaml`（大陆白�
 - `apple-cn` 在 `core.yaml` 与 `full.yaml` 一律直连（国内有 CDN，且 Apple 按出口 IP 判商店地区；`proxy` 集的 `+.apple.com` 会先吃掉它，必须把 `apple-cn` 排在 `proxy` 前面）；`gfwlist.yaml` 靠 `MATCH,DIRECT` 已直连，不重复引入。
 - `microsoft-cn` 在 `core.yaml` 与 `full.yaml` 一律直连（排在 `proxy` 前面，避免 Windows 更新与微软国内服务被 `proxy` 抢先命中）；`gfwlist.yaml` 靠 `MATCH,DIRECT` 已直连，不重复引入。
 - 不引入 `google-cn`。`google.cn` / `gstatic.cn` 已由 `cn` 直连；该集还包含 `dl.google.com`、`fonts.googleapis.com`、`fonts.gstatic.com`、`update.googleapis.com`、`mtalk.google.com`、`connectivitycheck.gstatic.com`，排在 `proxy` 之前会把这些国内直连不通的域名强制直连。
-- 保留 include-all 与信息节点 exclude-filter；url-test/自动测速健康检查默认 interval 60、timeout 3000、expected-status 204、max-failed-times 2、lazy true；fallback/故障转移默认 interval 30、timeout 2000、expected-status 204、max-failed-times 1、lazy true（空闲时不探测，有流量经过时仍每 30 秒检查一次）。
+- 保留 include-all 与信息节点 exclude-filter；三档健康检查统一 `expected-status: 204`、`lazy: true`（空闲时不探测，有流量经过时仍按各自 interval 检查）。
+- `core.yaml` 用长连接优先档（减少晚高峰出口抖动与移动端唤醒）：url-test interval 300、timeout 5000、tolerance 150、max-failed-times 2；fallback interval 180、timeout 5000、max-failed-times 1。
+- `gfwlist.yaml` / `full.yaml` 用快速故障转移档：url-test interval 60、timeout 3000、tolerance 50、max-failed-times 2；fallback interval 30、timeout 2000、max-failed-times 1。
 - 开启嗅探（HTTP / TLS / QUIC）；不提交节点、订阅或密钥。
 
 `core.yaml` / `gfwlist.yaml`：策略组保持精简（节点选择 / 自动测速 / 故障转移 / 全部节点），不恢复品牌独立组。
