@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Dict, Iterable, List, Optional, Sequence, Tuple
 
 
-REPO_ROOT = Path(__file__).resolve().parents[4]
+REPO_ROOT = Path(__file__).resolve().parents[3]
 DEFAULT_CACHE = REPO_ROOT / ".cache" / "sift-route-debug"
 
 
@@ -448,7 +448,7 @@ def explain_ruleset(template: Template, target: str, cache_dir: Path) -> int:
         print()
         print("run:")
         print(
-            "  .agents/skills/sift-route-debug/scripts/update_cache.py "
+            "  python tools/sift-route-debug/scripts/update_cache.py "
             f"{template.path.relative_to(REPO_ROOT)}"
         )
         return 2

@@ -31,14 +31,26 @@ Sift 维护三档 Mihomo 无节点分流模板：`rules/core.yaml`（大陆白�
 
 `full.yaml`：可有服务组与地区组；`apple-cn` / `microsoft-cn` / `games-cn` → 全球直连。
 
+## 本地工具（tools/sift-route-debug）
+
+模板为 `rules/core.yaml`（矩阵标签 `Sift`）、`rules/gfwlist.yaml`（`Sift-GFW`）与 `rules/full.yaml`（`Sift-Full`）。
+
+```sh
+python tools/sift-route-debug/scripts/check.py            # 全量：Mihomo 加载 + 单元测试 + 刷新 MRS 缓存 + 路由矩阵 + diff 检查
+python tools/sift-route-debug/scripts/check.py --quick    # 复用已有缓存
+python tools/sift-route-debug/scripts/explain_route.py rules/core.yaml googleapis.cn
+python tools/sift-route-debug/scripts/explain_route.py rules/core.yaml 223.5.5.5
+```
+
+- 全量检查用固定版本 Mihomo（默认 `v1.19.29`，`--version` / `--mihomo` 可覆盖），刷新模板声明的 MRS 缓存后执行路由矩阵并检查 `git diff`；缓存位于 `.cache/`，不提交。
+- 变更路由时同步 `matrix_route.py` 的 `default_expectations()`；增删脚本用例放在 `tools/sift-route-debug/tests/`。规则与来源以 YAML 为准，不硬编码其他来源。
+- 路由合同：`Sift` / `Sift-GFW` 私有域名与 IP 直连、不设品牌策略组；`Sift` 国内域名（含 Custom Direct、`apple-cn`、`microsoft-cn`）和大陆 IP 直连、其余代理；`Sift-GFW` 只有 `gfw` 域名代理、其余直连（含 Apple，靠 `MATCH,DIRECT`）；`Sift-Full` 按 DustinWin 服务集拆组（`apple-cn` / `microsoft-cn` / `games-cn` 进全球直连；不加载 `google-cn`，Chrome 下载、字体、FCM 与连通性检测留给 `proxy` 或服务组），未收录进漏网之鱼。
+- 诊断限制：域名诊断不做 DNS 查询，会跳过 IP 规则；未收录域名在运行时可能因解析到大陆 IP 而直连，明确 IP 输入用于验证 IP 集。矩阵不能证明 DNS 上游出口、真实应答、嗅探或节点可用性，部署验证需单独执行。
+
 ## 修改与验证
 
 YAML 两空格缩进，不写注释。行为变化同步 README（如有）与路由矩阵。
 
-验证：
-
-```sh
-python .agents/skills/sift-route-debug/scripts/check.py
-```
+验证：`python tools/sift-route-debug/scripts/check.py`。
 
 提交使用 Conventional Commits；说明行为变化、验证范围与客户端迁移影响。

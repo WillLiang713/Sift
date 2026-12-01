@@ -19,7 +19,7 @@ from typing import Dict, List
 from urllib.request import Request, urlopen
 
 
-REPO_ROOT = Path(__file__).resolve().parents[4]
+REPO_ROOT = Path(__file__).resolve().parents[3]
 DEFAULT_VERSION = "v1.19.29"
 DEFAULT_CACHE = REPO_ROOT / ".cache" / "mihomo-validation"
 RELEASE_API = "https://api.github.com/repos/MetaCubeX/mihomo/releases/tags/{version}"

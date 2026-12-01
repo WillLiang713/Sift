@@ -22,7 +22,7 @@ from urllib.parse import urlparse
 from urllib.request import Request, urlopen
 
 
-REPO_ROOT = Path(__file__).resolve().parents[4]
+REPO_ROOT = Path(__file__).resolve().parents[3]
 DEFAULT_CACHE = REPO_ROOT / ".cache" / "sift-route-debug"
 MRS_DUMP = Path(__file__).resolve().parent / "dump_mrs.mjs"
 DEFAULT_WORKERS = 12

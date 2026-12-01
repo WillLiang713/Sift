@@ -17,8 +17,8 @@ import sys
 from pathlib import Path
 from typing import Dict, List, Optional, Sequence, Set, Tuple
 
-# scripts/ -> sift-route-debug -> skills -> .agents -> repo root
-REPO_ROOT = Path(__file__).resolve().parents[4]
+# scripts/ -> sift-route-debug -> tools -> repo root
+REPO_ROOT = Path(__file__).resolve().parents[3]
 SCRIPTS = Path(__file__).resolve().parent
 sys.path.insert(0, str(SCRIPTS))
 
