@@ -142,32 +142,33 @@ def default_expectations() -> Sequence[Expectation]:
     DustinWin service sets plus custom-direct-domain / custom-direct-ip and
     steam-cdn-ip: Custom Direct wins over service groups, CN
     Apple/Microsoft/games go to 全球直连. ``google-cn`` is not loaded:
-    ``google.cn`` / ``gstatic.cn`` stay direct via ``cn``, while Chrome
-    downloads, fonts, FCM and connectivity checks stay on ``proxy`` or a
-    service group. AI/media/games/Telegram(+IP) go to theirs, ``proxy`` to
-    节点选择, MATCH to 漏网之鱼.
+    ``gstatic.cn`` stays direct via ``cn``. The current ``proxy`` set
+    matches ``google.cn`` first. Chrome downloads, fonts, FCM and connectivity
+    checks stay on ``proxy`` or a service group. AI/media/games/Telegram(+IP) go
+    to theirs, ``proxy`` to 节点选择, MATCH to 漏网之鱼.
     """
     whitelist_direct = ("localhost", "metacubex.github.io", "www.baidu.com", "www.qq.com",
                         "www.taobao.com", "www.bilibili.com", "192.168.1.1", "223.5.5.5",
-                        "cm.steampowered.com", "steamcontent.com", "st.dl.eccdnx.com",
-                        "cmp1-hkg1.steamserver.net", "45.121.184.5", "198.41.192.1",
+                        "st.dl.eccdnx.com", "45.121.184.5", "198.41.192.1",
                         "adobe.com", "pool.ntp.org", "steamcdn-a.akamaihd.net",
                         "apps.apple.com", "iosapps.itunes.apple.com",
                         "appleid.cdn-apple.com",
-                        "www.microsoft.com", "download.windowsupdate.com")
+                        "download.windowsupdate.com")
     whitelist_proxy = ("play.googleapis.com", "googleapis.cn", "services.googleapis.cn",
                        "xn--ngstr-lra8j.com", "github.com", "8.8.8.8", "149.154.167.50",
                        "unlisted-sift-probe-73921.com",
                        "store.steampowered.com", "steamcommunity.com", "web.telegram.org",
-                       "office.com", "onedrive.live.com")
+                       "office.com", "onedrive.live.com", "www.google.cn",
+                       "www.microsoft.com", "cm.steampowered.com", "steamcontent.com",
+                       "cmp1-hkg1.steamserver.net")
     whitelist_ai = ("chatgpt.com", "openai.com", "claude.ai")
     gfwlist_direct = ("localhost", "www.baidu.com", "www.qq.com", "www.taobao.com",
                       "www.bilibili.com", "192.168.1.1", "223.5.5.5", "8.8.8.8",
                       "googleapis.cn", "services.googleapis.cn",
                       "unlisted-sift-probe-73921.com",
                       "cm.steampowered.com", "steamcontent.com", "steamserver.net")
-    gfwlist_proxy = ("www.google.com", "play.googleapis.com", "github.com", "chatgpt.com",
-                     "openai.com", "www.youtube.com", "x.com", "discord.com",
+    gfwlist_proxy = ("www.google.com", "www.google.cn", "play.googleapis.com", "github.com",
+                     "chatgpt.com", "openai.com", "www.youtube.com", "x.com", "discord.com",
                      "149.154.167.50", "store.steampowered.com", "steamcommunity.com", "web.telegram.org")
     full_groups = (
         ("localhost", "DIRECT"),
@@ -177,9 +178,9 @@ def default_expectations() -> Sequence[Expectation]:
         ("223.5.5.5", "全球直连"),
         ("apps.apple.com", "全球直连"),
         ("www.apple.com", "全球直连"),
-        ("www.microsoft.com", "全球直连"),
+        ("www.microsoft.com", "节点选择"),
         ("download.windowsupdate.com", "全球直连"),
-        ("cmp1-hkg1.steamserver.net", "全球直连"),
+        ("cmp1-hkg1.steamserver.net", "游戏平台"),
         ("45.121.184.5", "全球直连"),
         ("198.41.192.1", "全球直连"),
         ("googleapis.cn", "节点选择"),
@@ -187,14 +188,14 @@ def default_expectations() -> Sequence[Expectation]:
         ("services.googleapis.cn", "节点选择"),
         ("xn--ngstr-lra8j.com", "节点选择"),
         ("gstatic.cn", "全球直连"),
-        ("www.google.cn", "全球直连"),
+        ("www.google.cn", "节点选择"),
         ("dl.google.com", "节点选择"),
         ("update.googleapis.com", "节点选择"),
         ("fonts.googleapis.com", "节点选择"),
         ("fonts.gstatic.com", "节点选择"),
         ("connectivitycheck.gstatic.com", "节点选择"),
         ("mtalk.google.com", "节点选择"),
-        ("redirector.gvt1.com", "流媒体"),
+        ("redirector.gvt1.com", "节点选择"),
         ("www.youtube.com", "流媒体"),
         ("iq.com", "全球直连"),
         ("chatgpt.com", "AI"),

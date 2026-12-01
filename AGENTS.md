@@ -9,9 +9,9 @@ Sift 维护三档 Mihomo 无节点分流模板：`rules/core.yaml`（大陆白�
 ## 规则集格式（MRS）
 
 - **尽可能使用 MRS**（`format: mrs`）作为 rule-provider 交付格式，优先于 `.list` / classical 文本集，以降低加载体积与匹配开销、保证性能。
-- 三档模板的 domain / ipcidr 提供者默认走 MRS 锚点（如 `mrs-domain` / `mrs-ip`）；新增或更换规则源时，优先选上游已发布的 `.mrs`。
+- 三档模板的 domain / ipcidr 提供者默认走 MRS 锚点（如 `mrs-domain` / `mrs-ip`）；新增或更换规则源时，优先选上游已发布的 `.mrs`。单文件 `size-limit` 为 10 MiB（`10485760`）。
 - 仅当上游没有可用 MRS、或必须保留 classical 语义时，才允许临时使用其他格式，并在 PR 说明原因与回退计划。
-- 规则集主机统一用 `fastly.jsdelivr.net`（与 `cdn.jsdelivr.net` 同源同内容）。`cdn.jsdelivr.net` 在中国移动直连会被 RST（2026-11 实测移动探测点 0/9，换域名后 9/9），而 provider 以 `proxy: DIRECT` 拉取，不要把主机改回去。
+- 统一由 `fastly.jsdelivr.net` 交付 `WillLiang713/sift-ruleset-mirror@main/ruleset/<name>.mrs`。镜像每天从 GitHub raw 的上游分支同步。DustinWin 的 `@mihomo-ruleset` 在 jsDelivr 会解析到同名标签并按不可变内容长期缓存，无法跟进分支更新。镜像须使用分支 ref，并避免创建同名标签。Fastly 与 `cdn.jsdelivr.net` 同源同内容。`cdn.jsdelivr.net` 在中国移动直连会被 RST（2026-11 实测移动探测点 0/9，换域名后 9/9），而 provider 以 `proxy: DIRECT` 拉取，不要把主机改回去。
 - 不要把「能跑」当成「可以混用格式」：同一行为的规则集，有 MRS 就不要并行引入 `.list` / classical。
 
 ## 产品合同（摘要）
@@ -19,11 +19,11 @@ Sift 维护三档 Mihomo 无节点分流模板：`rules/core.yaml`（大陆白�
 三档共用：
 
 - 规则主源仍以 DustinWin 为主；Aethersailor / MetaCubeX 等仅作窄补充（如 Custom Direct、Steam CDN IP、Telegram 域名）。
-- `custom-direct-domain` / `custom-direct-ip` 直连优先级仅次于 private（与上游顺序一致），Steam CDN 只保留 IP 集。
+- `custom-direct-domain` / `custom-direct-ip` 及 `steam-cdn-ip`（Steam CDN IP 集）仅供 `core.yaml` 和 `full.yaml` 使用。Custom Direct 的直连优先级仅次于 private（与上游顺序一致）。
 - 直连域名集合在 `fake-ip-filter` 标 `real-ip`，并让 `nameserver-policy` 走国内 DNS；`custom-direct-domain` 的策略项排在 `proxy` 之前。
 - `apple-cn` 在 `core.yaml` 与 `full.yaml` 一律直连（国内有 CDN，且 Apple 按出口 IP 判商店地区；`proxy` 集的 `+.apple.com` 会先吃掉它，必须把 `apple-cn` 排在 `proxy` 前面）；`gfwlist.yaml` 靠 `MATCH,DIRECT` 已直连，不重复引入。
 - `microsoft-cn` 在 `core.yaml` 与 `full.yaml` 一律直连（排在 `proxy` 前面，避免 Windows 更新与微软国内服务被 `proxy` 抢先命中）；`gfwlist.yaml` 靠 `MATCH,DIRECT` 已直连，不重复引入。
-- 不引入 `google-cn`。`google.cn` / `gstatic.cn` 已由 `cn` 直连；该集还包含 `dl.google.com`、`fonts.googleapis.com`、`fonts.gstatic.com`、`update.googleapis.com`、`mtalk.google.com`、`connectivitycheck.gstatic.com`，排在 `proxy` 之前会把这些国内直连不通的域名强制直连。
+- 不引入 `google-cn`。`gstatic.cn` 由 `cn` 直连，当前 `google.cn` 在 `core.yaml` / `full.yaml` 先命中 `proxy`，在 `gfwlist.yaml` 命中 `gfw`。`google-cn` 还包含 `dl.google.com`、`fonts.googleapis.com`、`fonts.gstatic.com`、`update.googleapis.com`、`mtalk.google.com`、`connectivitycheck.gstatic.com`，排在 `proxy` 之前会把这些国内直连不通的域名强制直连。
 - 保留 include-all 与信息节点 exclude-filter；三档健康检查统一 `expected-status: 204`、`lazy: true`（空闲时不探测，有流量经过时仍按各自 interval 检查）。
 - `core.yaml` 用长连接优先档（减少晚高峰出口抖动与移动端唤醒）：url-test interval 300、timeout 5000、tolerance 150、max-failed-times 2；fallback interval 180、timeout 5000、max-failed-times 1。
 - `gfwlist.yaml` / `full.yaml` 用快速故障转移档：url-test interval 60、timeout 3000、tolerance 50、max-failed-times 2；fallback interval 30、timeout 2000、max-failed-times 1。
@@ -31,7 +31,7 @@ Sift 维护三档 Mihomo 无节点分流模板：`rules/core.yaml`（大陆白�
 
 `core.yaml` / `gfwlist.yaml`：策略组保持精简（节点选择 / 自动测速 / 故障转移 / 全部节点），不恢复品牌独立组。
 
-`full.yaml`：可有服务组与地区组；`apple-cn` / `microsoft-cn` / `games-cn` → 全球直连。
+`full.yaml`：可有服务组与地区组；`apple-cn` / `microsoft-cn` / `games-cn` → 全球直连。流媒体使用 `media` 域名集，纯 IP 流量继续匹配后续规则。
 
 ## 本地工具（tools/sift-route-debug）
 
