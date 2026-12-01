@@ -14,9 +14,9 @@
 | --- | --- | --- |
 | [core.yaml](./rules/core.yaml) | 大陆白名单 | 国内服务（含 apple-cn / microsoft-cn / games-cn）直连，其余走节点选择。 |
 | [gfwlist.yaml](./rules/gfwlist.yaml) | GFWlist | GFWlist 域名走节点，其余直连。 |
-| [full.yaml](./rules/full.yaml) | 完整服务组 | 按国内、AI、流媒体、游戏和 Telegram 等服务分组。 |
+| [full.yaml](./rules/full.yaml) | 完整服务组 | 按国内、AI、流媒体、游戏和 Telegram 等服务分组。流媒体按域名匹配，纯 IP 流量走其他适用规则。 |
 
-规则集会从上游自动更新（单文件 `size-limit` 上限 10 MiB），配置不包含节点。DNS 默认监听 `127.0.0.1:1053`（依赖客户端 TUN `dns-hijack` 或客户端接管，不再监听局域网 `:53`），直连出站强制使用国内 DoH（`direct-nameserver`）。OpenWrt 上的 nikki 等客户端会用 LuCI mixin（如 `nikki.mixin.dns_listen`）覆盖模板的 `listen`，这类部署要改监听端口需同时改 mixin，模板里的 `listen` 不生效。
+客户端每 24 小时尝试从 Fastly jsDelivr 拉取镜像规则集（单文件 `size-limit` 上限 10 MiB）。镜像仓库每日从上游分支同步，来源与运行记录见 [Sift 规则集镜像](https://github.com/WillLiang713/sift-ruleset-mirror)。配置不包含节点。DNS 默认监听 `127.0.0.1:1053`（依赖客户端 TUN `dns-hijack` 或客户端接管，不再监听局域网 `:53`），直连出站强制使用国内 DoH（`direct-nameserver`）。OpenWrt 上的 nikki 等客户端会用 LuCI mixin（如 `nikki.mixin.dns_listen`）覆盖模板的 `listen`，这类部署要改监听端口需同时改 mixin，模板里的 `listen` 不生效。
 
 ## 开源许可
 
