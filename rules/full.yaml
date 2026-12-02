@@ -70,23 +70,36 @@ sniffer:
     - "+.msftconnecttest.com"
     - "+.msftncsi.com"
     - "+.push.apple.com"
+  skip-dst-address:
+    - "127.0.0.0/8"
+    - "10.0.0.0/8"
+    - "172.16.0.0/12"
+    - "192.168.0.0/16"
+    - "100.64.0.0/10"
+    - "169.254.0.0/16"
+    - "224.0.0.0/4"
+    - "255.255.255.255/32"
+    - "::1/128"
+    - "fc00::/7"
+    - "fe80::/10"
+    - "ff00::/8"
 
 group-anchor:
   node-exclude: &node-exclude "(?i)官网|流量|到期|剩余|邀请|返利|机场|订阅|通知|频道|过期|重置|套餐|网址|公告|群组|距离|Traffic|Expire"
   filter-hk: &filter-hk "(?i)🇭🇰|香港|HongKong|Hong Kong|(^|[^A-Za-z])(HK|HKG)([^A-Za-z]|$)"
-  filter-us: &filter-us "(?i)🇺🇸|美国|United ?States|波特兰|达拉斯|俄勒冈|凤凰城|费利蒙|硅谷|旧金山|拉斯维加斯|洛杉矶|迈阿密|纽约|圣何塞|圣克拉拉|西雅图|华盛顿|亚特兰大|芝加哥|Portland|Dallas|Oregon|Phoenix|Fremont|Silicon ?Valley|San ?Francisco|Las ?Vegas|Los ?Angeles|Miami|New ?York|San ?Jose|Santa ?Clara|Seattle|Washington|Atlanta|Chicago|(^|[^A-Za-z])(US|USA|LAX|SFO|SJC|SEA|JFK|ORD|DFW|IAD|MIA|ATL)([^A-Za-z]|$)"
-  filter-jp: &filter-jp "(?i)🇯🇵|日本|川日|东京|大阪|名古屋|福冈|札幌|泉日|埼玉|沪日|深日|Japan|Tokyo|Osaka|Nagoya|Fukuoka|Sapporo|(^|[^A-Za-z])(JP|NRT|HND|KIX|CTS|FUK)([^A-Za-z]|$)"
+  filter-us: &filter-us "(?i)🇺🇸|美国|United ?States|波特兰|达拉斯|俄勒冈|凤凰城|费利蒙|弗吉尼亚|硅谷|旧金山|拉斯维加斯|洛杉矶|迈阿密|纽约|圣何塞|圣荷西|圣克拉拉|西雅图|华盛顿|亚特兰大|芝加哥|Portland|Dallas|Oregon|Phoenix|Fremont|Virginia|Ashburn|Silicon ?Valley|San ?Francisco|Las ?Vegas|Los ?Angeles|Miami|New ?York|San ?Jose|Santa ?Clara|Seattle|Washington|Atlanta|Chicago|(^|[^A-Za-z])(US|USA|LAX|SFO|SJC|SEA|JFK|ORD|DFW|IAD|MIA|ATL)([^A-Za-z]|$)"
+  filter-jp: &filter-jp "(?i)🇯🇵|日本|川日|东京|大阪|名古屋|福冈|札幌|千叶|泉日|埼玉|沪日|深日|Japan|Tokyo|Osaka|Nagoya|Fukuoka|Sapporo|Chiba|(^|[^A-Za-z])(JP|NRT|HND|KIX|CTS|FUK)([^A-Za-z]|$)"
   filter-sg: &filter-sg "(?i)🇸🇬|Singapore|新加坡|狮城|(^|[^A-Za-z])(SG|SGP|SIN)([^A-Za-z]|$)"
-  filter-mo: &filter-mo "(?i)🇲🇴|澳門|澳门|Macau|Macao|(^|[^A-Za-z])(MO|MAC)([^A-Za-z]|$)"
-  filter-tw: &filter-tw "(?i)🇹🇼|台湾|台灣|臺灣|台北|臺北|台中|臺中|台南|臺南|新北|彰化|高雄|Taiwan|Taipei|Taichung|Tainan|Changhua|Kaohsiung|(^|[^A-Za-z])(TW|TPE|TSA|KHH|RMQ)([^A-Za-z]|$)"
+  filter-mo: &filter-mo "(?i)🇲🇴|澳門|澳门|Macau|Macao|(^|[^A-Za-z])(MO|MAC|MFM)([^A-Za-z]|$)"
+  filter-tw: &filter-tw "(?i)🇹🇼|台湾|台灣|臺灣|台北|臺北|台中|臺中|台南|臺南|新北|彰化|高雄|Taiwan|Taipei|Taichung|Tainan|Changhua|Kaohsiung|Hinet|(^|[^A-Za-z])(TW|TPE|TSA|KHH|RMQ)([^A-Za-z]|$)"
   other-region-exclude: &other-region-exclude "(?i)\
     官网|流量|到期|剩余|邀请|返利|机场|订阅|通知|频道|过期|重置|套餐|网址|公告|群组|距离|Traffic|Expire|\
     🇭🇰|香港|HongKong|Hong Kong|(^|[^A-Za-z])(HK|HKG)([^A-Za-z]|$)|\
-    🇺🇸|美国|United ?States|波特兰|达拉斯|俄勒冈|凤凰城|费利蒙|硅谷|旧金山|拉斯维加斯|洛杉矶|迈阿密|纽约|圣何塞|圣克拉拉|西雅图|华盛顿|亚特兰大|芝加哥|Portland|Dallas|Oregon|Phoenix|Fremont|Silicon ?Valley|San ?Francisco|Las ?Vegas|Los ?Angeles|Miami|New ?York|San ?Jose|Santa ?Clara|Seattle|Washington|Atlanta|Chicago|(^|[^A-Za-z])(US|USA|LAX|SFO|SJC|SEA|JFK|ORD|DFW|IAD|MIA|ATL)([^A-Za-z]|$)|\
-    🇯🇵|日本|川日|东京|大阪|名古屋|福冈|札幌|泉日|埼玉|沪日|深日|Japan|Tokyo|Osaka|Nagoya|Fukuoka|Sapporo|(^|[^A-Za-z])(JP|NRT|HND|KIX|CTS|FUK)([^A-Za-z]|$)|\
+    🇺🇸|美国|United ?States|波特兰|达拉斯|俄勒冈|凤凰城|费利蒙|弗吉尼亚|硅谷|旧金山|拉斯维加斯|洛杉矶|迈阿密|纽约|圣何塞|圣荷西|圣克拉拉|西雅图|华盛顿|亚特兰大|芝加哥|Portland|Dallas|Oregon|Phoenix|Fremont|Virginia|Ashburn|Silicon ?Valley|San ?Francisco|Las ?Vegas|Los ?Angeles|Miami|New ?York|San ?Jose|Santa ?Clara|Seattle|Washington|Atlanta|Chicago|(^|[^A-Za-z])(US|USA|LAX|SFO|SJC|SEA|JFK|ORD|DFW|IAD|MIA|ATL)([^A-Za-z]|$)|\
+    🇯🇵|日本|川日|东京|大阪|名古屋|福冈|札幌|千叶|泉日|埼玉|沪日|深日|Japan|Tokyo|Osaka|Nagoya|Fukuoka|Sapporo|Chiba|(^|[^A-Za-z])(JP|NRT|HND|KIX|CTS|FUK)([^A-Za-z]|$)|\
     🇸🇬|Singapore|新加坡|狮城|(^|[^A-Za-z])(SG|SGP|SIN)([^A-Za-z]|$)|\
-    🇲🇴|澳門|澳门|Macau|Macao|(^|[^A-Za-z])(MO|MAC)([^A-Za-z]|$)|\
-    🇹🇼|台湾|台灣|臺灣|台北|臺北|台中|臺中|台南|臺南|新北|彰化|高雄|Taiwan|Taipei|Taichung|Tainan|Changhua|Kaohsiung|(^|[^A-Za-z])(TW|TPE|TSA|KHH|RMQ)([^A-Za-z]|$)"
+    🇲🇴|澳門|澳门|Macau|Macao|(^|[^A-Za-z])(MO|MAC|MFM)([^A-Za-z]|$)|\
+    🇹🇼|台湾|台灣|臺灣|台北|臺北|台中|臺中|台南|臺南|新北|彰化|高雄|Taiwan|Taipei|Taichung|Tainan|Changhua|Kaohsiung|Hinet|(^|[^A-Za-z])(TW|TPE|TSA|KHH|RMQ)([^A-Za-z]|$)"
   url-test: &url-test
     type: url-test
     include-all: true
@@ -270,7 +283,6 @@ rule-providers:
 
 rules:
   - RULE-SET,private,DIRECT
-  - RULE-SET,privateip,DIRECT,no-resolve
   - RULE-SET,steam-cdn-domain,全球直连
   - RULE-SET,custom-direct-domain,全球直连
   - RULE-SET,custom-direct-ip,全球直连,no-resolve
@@ -284,6 +296,7 @@ rules:
   - RULE-SET,proxy,节点选择
   - RULE-SET,cn,全球直连
   - RULE-SET,telegramip,Telegram,no-resolve
+  - RULE-SET,privateip,DIRECT
   - RULE-SET,steam-cdn-ip,全球直连
   - RULE-SET,cnip,全球直连
   - MATCH,漏网之鱼
