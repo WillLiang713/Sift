@@ -66,6 +66,19 @@ sniffer:
     - "+.msftconnecttest.com"
     - "+.msftncsi.com"
     - "+.push.apple.com"
+  skip-dst-address:
+    - "127.0.0.0/8"
+    - "10.0.0.0/8"
+    - "172.16.0.0/12"
+    - "192.168.0.0/16"
+    - "100.64.0.0/10"
+    - "169.254.0.0/16"
+    - "224.0.0.0/4"
+    - "255.255.255.255/32"
+    - "::1/128"
+    - "fc00::/7"
+    - "fe80::/10"
+    - "ff00::/8"
 
 group-anchor:
   node-exclude: &node-exclude "(?i)官网|流量|到期|剩余|邀请|返利|机场|订阅|通知|频道|过期|重置|套餐|网址|公告|群组|距离|Traffic|Expire"
@@ -168,7 +181,6 @@ rule-providers:
 
 rules:
   - RULE-SET,private,DIRECT
-  - RULE-SET,privateip,DIRECT,no-resolve
   - RULE-SET,steam-cdn-domain,DIRECT
   - RULE-SET,custom-direct-domain,DIRECT
   - RULE-SET,custom-direct-ip,DIRECT,no-resolve
@@ -177,6 +189,7 @@ rules:
   - RULE-SET,games-cn,DIRECT
   - RULE-SET,proxy,节点选择
   - RULE-SET,cn,DIRECT
+  - RULE-SET,privateip,DIRECT
   - RULE-SET,steam-cdn-ip,DIRECT
   - RULE-SET,cnip,DIRECT
   - MATCH,节点选择

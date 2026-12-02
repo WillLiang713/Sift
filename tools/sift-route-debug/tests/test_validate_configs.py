@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import ipaddress
+import re
 import sys
 import unittest
 from pathlib import Path
@@ -10,6 +12,7 @@ from urllib.parse import urlparse
 SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
 sys.path.insert(0, str(SCRIPTS))
 
+import explain_route as er  # noqa: E402
 import validate_configs as vc  # noqa: E402
 import matrix_route as mr  # noqa: E402
 import update_cache as uc  # noqa: E402
@@ -92,6 +95,117 @@ class ValidateConfigsTest(unittest.TestCase):
             path.relative_to(vc.REPO_ROOT).as_posix() for path in vc.discover_templates([])
         }
         self.assertEqual(set(mr.TEMPLATES.values()), discovered)
+
+    def test_sniffer_skips_private_dst_without_skipping_fake_ip(self) -> None:
+        required_cidrs = {
+            "127.0.0.0/8",
+            "10.0.0.0/8",
+            "172.16.0.0/12",
+            "192.168.0.0/16",
+            "100.64.0.0/10",
+        }
+        fake_ip_net = ipaddress.ip_network("198.18.0.0/16")
+
+        for path in vc.discover_templates([]):
+            relative = path.relative_to(vc.REPO_ROOT).as_posix()
+            lines = path.read_text(encoding="utf-8").splitlines()
+            in_sniffer = False
+            in_skip_dst = False
+            cidrs: list[str] = []
+            for raw in lines:
+                stripped = raw.strip()
+                if not stripped or stripped.startswith("#"):
+                    continue
+                indent = len(raw) - len(raw.lstrip(" "))
+                if indent == 0:
+                    in_sniffer = stripped == "sniffer:"
+                    in_skip_dst = False
+                    continue
+                if not in_sniffer:
+                    continue
+                if indent == 2:
+                    in_skip_dst = stripped == "skip-dst-address:"
+                    continue
+                if in_skip_dst and stripped.startswith("- "):
+                    cidrs.append(er.clean_value(stripped[2:]))
+
+            with self.subTest(template=relative):
+                self.assertTrue(required_cidrs.issubset(set(cidrs)), f"{relative} 缺少私有网段 skip-dst-address")
+                for cidr in cidrs:
+                    net = ipaddress.ip_network(cidr, strict=False)
+                    self.assertFalse(
+                        net.overlaps(fake_ip_net),
+                        f"{relative} 的 skip-dst-address ({cidr}) 不得覆盖 Fake-IP 网段",
+                    )
+
+    def test_resolved_privateip_guard_in_whitelist_templates(self) -> None:
+        for relative in ("rules/core.yaml", "rules/full.yaml"):
+            parsed = er.parse_template(vc.REPO_ROOT / relative)
+            raw_rules = [rule.raw for rule in parsed.rules]
+            privateip_rules = [r for r in raw_rules if r.startswith("RULE-SET,privateip,")]
+            with self.subTest(template=relative):
+                self.assertEqual(privateip_rules, ["RULE-SET,privateip,DIRECT"])
+                resolved_idx = raw_rules.index("RULE-SET,privateip,DIRECT")
+                steam_ip_idx = next(i for i, r in enumerate(raw_rules) if r.startswith("RULE-SET,steam-cdn-ip,"))
+                self.assertLess(resolved_idx, steam_ip_idx)
+
+        gfw = er.parse_template(vc.REPO_ROOT / "rules/gfwlist.yaml")
+        gfw_privateip = [rule.raw for rule in gfw.rules if rule.raw.startswith("RULE-SET,privateip,")]
+        self.assertEqual(gfw_privateip, ["RULE-SET,privateip,DIRECT,no-resolve"])
+
+    def test_full_other_region_exclude_matches_region_filters(self) -> None:
+        text = (vc.REPO_ROOT / "rules/full.yaml").read_text(encoding="utf-8")
+        anchor_values: dict[str, str] = {}
+        current_key: str | None = None
+        buffer: list[str] = []
+
+        for raw in text.splitlines():
+            if current_key is not None:
+                chunk = raw.lstrip(" ")
+                if chunk.endswith("\\"):
+                    buffer.append(chunk[:-1])
+                    continue
+                buffer.append(chunk[:-1] if chunk.endswith('"') else chunk)
+                anchor_values[current_key] = "".join(buffer)
+                current_key = None
+                buffer = []
+                continue
+            match = re.match(r'^  ([a-z-]+): &[a-z-]+ "(.+)$', raw)
+            if not match:
+                continue
+            key, rest = match.groups()
+            if rest.endswith("\\"):
+                current_key = key
+                buffer = [rest[:-1]]
+            elif rest.endswith('"'):
+                anchor_values[key] = rest[:-1]
+
+        expected = "(?i)" + "|".join(
+            anchor_values[key].removeprefix("(?i)")
+            for key in (
+                "node-exclude",
+                "filter-hk",
+                "filter-us",
+                "filter-jp",
+                "filter-sg",
+                "filter-mo",
+                "filter-tw",
+            )
+        )
+        self.assertEqual(anchor_values["other-region-exclude"], expected)
+
+        for node, key in (
+            ("US-Ashburn-01", "filter-us"),
+            ("弗吉尼亚-01", "filter-us"),
+            ("圣荷西-01", "filter-us"),
+            ("JP-Chiba-01", "filter-jp"),
+            ("千叶-01", "filter-jp"),
+            ("TW-Hinet-01", "filter-tw"),
+            ("MFM-01", "filter-mo"),
+        ):
+            with self.subTest(node=node, key=key):
+                self.assertRegex(node, anchor_values[key])
+                self.assertRegex(node, anchor_values["other-region-exclude"])
 
 
 if __name__ == "__main__":
