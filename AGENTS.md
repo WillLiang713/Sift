@@ -11,6 +11,7 @@ Sift 维护三档 Mihomo 无节点分流模板：`rules/core.yaml`（大陆白�
 - **尽可能使用 MRS**（`format: mrs`）作为 rule-provider 交付格式，优先于 `.list` / classical 文本集，以降低加载体积与匹配开销、保证性能。
 - 三档模板的 domain / ipcidr 提供者默认走 MRS 锚点（如 `mrs-domain` / `mrs-ip`）；新增或更换规则源时，优先选上游已发布的 `.mrs`。
 - 三档 rule-provider 的单文件 `size-limit` 为 10 MiB（`10485760`）。
+- rule-provider 统一带 `header: {Accept-Encoding: [identity]}`：Fastly 按 `Accept-Encoding` 分缓存变体，jsDelivr purge 只清 identity 变体，gzip 变体会滞留到 `s-maxage`（12h）之后；MRS 已是 zstd 压缩，identity 体积更小。
 - 仅当上游没有可用 MRS、或必须保留 classical 语义时，才允许临时使用其他格式，并在 PR 说明原因与回退计划。
 - 统一由 `fastly.jsdelivr.net` 交付 `WillLiang713/sift-ruleset-mirror@main/ruleset/<name>.mrs`。镜像每天从 GitHub raw 的上游分支逐字节同步，不改写、不派生、不过滤内容。DustinWin 的 `@mihomo-ruleset` 在 jsDelivr 会解析到同名标签并按不可变内容长期缓存，无法跟进分支更新。镜像须使用分支 ref，并避免创建同名标签。Fastly 与 `cdn.jsdelivr.net` 同源同内容。`cdn.jsdelivr.net` 在中国移动直连会被 RST（2026-11 实测移动探测点 0/9，换域名后 9/9），而 provider 以 `proxy: DIRECT` 拉取，不要把主机改回去。
 - 不要把「能跑」当成「可以混用格式」：同一行为的规则集，有 MRS 就不要并行引入 `.list` / classical。
