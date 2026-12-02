@@ -149,8 +149,9 @@ def default_expectations() -> Sequence[Expectation]:
     ``Sift-GFW`` proxies ``telegram``, ``telegramip`` and ``gfw``, everything else goes
     direct. ``Sift-Full`` uses
     DustinWin service sets plus custom-direct-domain / custom-direct-ip and
-    Steam CDN sets. The mirrored Custom Direct domain set omits broad Akamai
-    matches so those hosts can reach the service and proxy rules. CN
+    Steam CDN sets. The mirror publishes upstream sets unchanged, so the
+    Custom Direct Akamai wildcards make those hosts direct in both templates
+    and the Steam CDN set keeps ``+.steamserver.net`` direct. CN
     Apple/Microsoft/games go to 全球直连. ``google-cn`` is not loaded:
     ``gstatic.cn`` stays direct via ``cn``. The current ``proxy`` set
     matches ``google.cn`` first. Chrome downloads, fonts, FCM and connectivity
@@ -162,7 +163,10 @@ def default_expectations() -> Sequence[Expectation]:
                         "st.dl.eccdnx.com", "45.121.184.5", "198.41.192.1",
                         "adobe.com", "pool.ntp.org", "steamcdn-a.akamaihd.net",
                         "cn.pool.ntp.org", "msftconnecttest.com", "msftncsi.com",
-                        "cm.steampowered.com",
+                        "cm.steampowered.com", "cmp1-hkg1.steamserver.net",
+                        "abematv.akamaized.net", "assetshuluimcom-a.akamaihd.net",
+                        "avodmp4s3ww-a.akamaihd.net", "hboasia1-i.akamaihd.net",
+                        "blzddist1-a.akamaihd.net", "sunrisecontent.akamaized.net",
                         "apps.apple.com", "iosapps.itunes.apple.com",
                         "appleid.cdn-apple.com",
                         "download.windowsupdate.com")
@@ -171,25 +175,21 @@ def default_expectations() -> Sequence[Expectation]:
                        "unlisted-sift-probe-73921.com",
                        "store.steampowered.com", "steamcommunity.com", "web.telegram.org", "toncenter.com",
                        "office.com", "onedrive.live.com", "www.google.cn",
-                       "www.microsoft.com", "steamcontent.com", "cmp1-hkg1.steamserver.net",
-                       "sunrisecontent.akamaized.net")
+                       "www.microsoft.com", "steamcontent.com")
     whitelist_ai = ("chatgpt.com", "openai.com", "claude.ai")
     gfwlist_direct = ("localhost", "www.baidu.com", "www.qq.com", "www.taobao.com",
                       "www.bilibili.com", "192.168.1.1", "223.5.5.5", "8.8.8.8",
                       "googleapis.cn", "services.googleapis.cn",
                       "unlisted-sift-probe-73921.com",
-                      "cm.steampowered.com", "steamcontent.com", "steamserver.net")
+                      "cm.steampowered.com", "steamcontent.com", "steamserver.net",
+                      "sunrisecontent.akamaized.net")
     gfwlist_proxy = ("www.google.com", "www.google.cn", "play.googleapis.com", "github.com",
                      "chatgpt.com", "openai.com", "www.youtube.com", "x.com", "discord.com",
                      "149.154.167.50", "store.steampowered.com", "steamcommunity.com", "web.telegram.org",
-                     "toncenter.com")
-    akamai_hosts = (
-        ("abematv.akamaized.net", "流媒体"),
-        ("assetshuluimcom-a.akamaihd.net", "节点选择"),
-        ("avodmp4s3ww-a.akamaihd.net", "节点选择"),
-        ("hboasia1-i.akamaihd.net", "节点选择"),
-        ("blzddist1-a.akamaihd.net", "游戏平台"),
-    )
+                     "toncenter.com",
+                     "abematv.akamaized.net", "assetshuluimcom-a.akamaihd.net",
+                     "avodmp4s3ww-a.akamaihd.net", "hboasia1-i.akamaihd.net",
+                     "blzddist1-a.akamaihd.net")
     full_groups = (
         ("localhost", "DIRECT"),
         ("www.baidu.com", "全球直连"),
@@ -200,7 +200,7 @@ def default_expectations() -> Sequence[Expectation]:
         ("www.apple.com", "全球直连"),
         ("www.microsoft.com", "节点选择"),
         ("download.windowsupdate.com", "全球直连"),
-        ("cmp1-hkg1.steamserver.net", "游戏平台"),
+        ("cmp1-hkg1.steamserver.net", "全球直连"),
         ("45.121.184.5", "全球直连"),
         ("198.41.192.1", "全球直连"),
         ("googleapis.cn", "节点选择"),
@@ -236,15 +236,19 @@ def default_expectations() -> Sequence[Expectation]:
         ("msftncsi.com", "全球直连"),
         ("steamcdn-a.akamaihd.net", "全球直连"),
         ("cm.steampowered.com", "全球直连"),
-        ("sunrisecontent.akamaized.net", "节点选择"),
+        ("abematv.akamaized.net", "全球直连"),
+        ("assetshuluimcom-a.akamaihd.net", "全球直连"),
+        ("avodmp4s3ww-a.akamaihd.net", "全球直连"),
+        ("hboasia1-i.akamaihd.net", "全球直连"),
+        ("blzddist1-a.akamaihd.net", "全球直连"),
+        ("sunrisecontent.akamaized.net", "全球直连"),
     )
     return ([(d, [WHITELIST], {"DIRECT"}, "FAIL") for d in whitelist_direct]
             + [(d, [WHITELIST], {"节点选择"}, "FAIL") for d in whitelist_proxy]
             + [(d, [WHITELIST], {"节点选择"}, "FAIL") for d in whitelist_ai]
             + [(d, [GFWLIST], {"DIRECT"}, "FAIL") for d in gfwlist_direct]
             + [(d, [GFWLIST], {"节点选择"}, "FAIL") for d in gfwlist_proxy]
-            + [(d, [WHITELIST, GFWLIST], {"节点选择"}, "FAIL") for d, _ in akamai_hosts]
-            + [(d, [FULL], {policy}, "FAIL") for d, policy in full_groups + akamai_hosts])
+            + [(d, [FULL], {policy}, "FAIL") for d, policy in full_groups])
 
 
 def update_all_caches(cache_dir: Path, labels: Sequence[str]) -> bool:
@@ -398,7 +402,7 @@ def main() -> int:
     print(f"SUMMARY: {fails} FAIL, {warns} WARN")
     print("Notes:")
     print("  - Domain-only diagnosis; pure IP providers skipped for domain probes.")
-    print("  - Sift and Sift-Full use derived Custom Direct and Steam CDN domain sets. CN Apple/Microsoft/games go direct.")
+    print("  - Sift and Sift-Full use upstream Custom Direct and Steam CDN domain sets. CN Apple/Microsoft/games go direct.")
     print("  - Sift proxies unmatched traffic. Sift-Full sends unmatched traffic to 漏网之鱼.")
     print("  - Sift-GFW proxies gfw and Telegram domains and telegramip addresses, with a direct fallback.")
     print("  - Steam download path: cm.steampowered.com / steamserver.net pick the region, steamcontent.com carries the payload.")
