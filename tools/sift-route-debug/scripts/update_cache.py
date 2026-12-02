@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import concurrent.futures
+import gzip
 import hashlib
 import json
 import os
@@ -109,7 +110,10 @@ def download(
     manifest_path: Path,
     force: bool,
 ) -> Tuple[bool, str]:
-    headers = {"User-Agent": "Sift route debug cache updater"}
+    headers = {
+        "User-Agent": "Sift route debug cache updater",
+        "Accept-Encoding": "gzip",
+    }
     if manifest_path.exists() and not force:
         try:
             manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
@@ -125,7 +129,10 @@ def download(
         with urlopen(request, timeout=30) as response:
             dest.parent.mkdir(parents=True, exist_ok=True)
             tmp = dest.with_suffix(dest.suffix + ".tmp")
-            tmp.write_bytes(response.read())
+            body = response.read()
+            if response.headers.get("Content-Encoding", "").lower() == "gzip":
+                body = gzip.decompress(body)
+            tmp.write_bytes(body)
             os.replace(tmp, dest)
             manifest = {
                 "url": url,
