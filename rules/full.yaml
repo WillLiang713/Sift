@@ -45,7 +45,6 @@ dns:
   direct-nameserver-follow-policy: false
   nameserver: *overseas-dns
   nameserver-policy:
-    "+.githubusercontent.com": *domestic-dns
     "rule-set:private,steam-cdn-domain,custom-direct-domain,apple-cn,microsoft-cn,games-cn": *domestic-dns
     "rule-set:ai,games,media,telegram,proxy": *overseas-dns
     "rule-set:cn": *domestic-dns

@@ -36,7 +36,6 @@ dns:
   direct-nameserver-follow-policy: false
   nameserver: *domestic-dns
   nameserver-policy:
-    "+.githubusercontent.com": *domestic-dns
     "rule-set:private": *domestic-dns
     "rule-set:telegram,gfw": *overseas-dns
 
