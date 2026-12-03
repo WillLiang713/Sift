@@ -42,6 +42,7 @@ dns:
   nameserver: *overseas-dns
   nameserver-policy:
     "+.jsdelivr.net": *domestic-dns
+    "+.githubusercontent.com": *domestic-dns
     "rule-set:private,steam-cdn-domain,custom-direct-domain,apple-cn,microsoft-cn,games-cn": *domestic-dns
     "rule-set:proxy": *overseas-dns
     "rule-set:cn": *domestic-dns
@@ -129,55 +130,55 @@ rule-providers:
   fakeip-filter:
     <<: *mrs-domain
     path: ./ruleset/fakeip-filter.mrs
-    url: https://fastly.jsdelivr.net/gh/WillLiang713/sift-ruleset-mirror@main/ruleset/fakeip-filter.mrs
+    url: https://raw.githubusercontent.com/WillLiang713/sift-ruleset-mirror/main/ruleset/fakeip-filter.mrs
   private:
     <<: *mrs-domain
     path: ./ruleset/private.mrs
-    url: https://fastly.jsdelivr.net/gh/WillLiang713/sift-ruleset-mirror@main/ruleset/private.mrs
+    url: https://raw.githubusercontent.com/WillLiang713/sift-ruleset-mirror/main/ruleset/private.mrs
   privateip:
     <<: *mrs-ip
     path: ./ruleset/privateip.mrs
-    url: https://fastly.jsdelivr.net/gh/WillLiang713/sift-ruleset-mirror@main/ruleset/privateip.mrs
+    url: https://raw.githubusercontent.com/WillLiang713/sift-ruleset-mirror/main/ruleset/privateip.mrs
   apple-cn:
     <<: *mrs-domain
     path: ./ruleset/apple-cn.mrs
-    url: https://fastly.jsdelivr.net/gh/WillLiang713/sift-ruleset-mirror@main/ruleset/apple-cn.mrs
+    url: https://raw.githubusercontent.com/WillLiang713/sift-ruleset-mirror/main/ruleset/apple-cn.mrs
   microsoft-cn:
     <<: *mrs-domain
     path: ./ruleset/microsoft-cn.mrs
-    url: https://fastly.jsdelivr.net/gh/WillLiang713/sift-ruleset-mirror@main/ruleset/microsoft-cn.mrs
+    url: https://raw.githubusercontent.com/WillLiang713/sift-ruleset-mirror/main/ruleset/microsoft-cn.mrs
   games-cn:
     <<: *mrs-domain
     path: ./ruleset/games-cn.mrs
-    url: https://fastly.jsdelivr.net/gh/WillLiang713/sift-ruleset-mirror@main/ruleset/games-cn.mrs
+    url: https://raw.githubusercontent.com/WillLiang713/sift-ruleset-mirror/main/ruleset/games-cn.mrs
   proxy:
     <<: *mrs-domain
     path: ./ruleset/proxy.mrs
-    url: https://fastly.jsdelivr.net/gh/WillLiang713/sift-ruleset-mirror@main/ruleset/proxy.mrs
+    url: https://raw.githubusercontent.com/WillLiang713/sift-ruleset-mirror/main/ruleset/proxy.mrs
   steam-cdn-domain:
     <<: *mrs-domain
     path: ./ruleset/steam-cdn-domain.mrs
-    url: https://fastly.jsdelivr.net/gh/WillLiang713/sift-ruleset-mirror@main/ruleset/steam-cdn-domain.mrs
+    url: https://raw.githubusercontent.com/WillLiang713/sift-ruleset-mirror/main/ruleset/steam-cdn-domain.mrs
   steam-cdn-ip:
     <<: *mrs-ip
     path: ./ruleset/steam-cdn-ip.mrs
-    url: https://fastly.jsdelivr.net/gh/WillLiang713/sift-ruleset-mirror@main/ruleset/steam-cdn-ip.mrs
+    url: https://raw.githubusercontent.com/WillLiang713/sift-ruleset-mirror/main/ruleset/steam-cdn-ip.mrs
   custom-direct-domain:
     <<: *mrs-domain
     path: ./ruleset/custom-direct-domain.mrs
-    url: https://fastly.jsdelivr.net/gh/WillLiang713/sift-ruleset-mirror@main/ruleset/custom-direct-domain.mrs
+    url: https://raw.githubusercontent.com/WillLiang713/sift-ruleset-mirror/main/ruleset/custom-direct-domain.mrs
   custom-direct-ip:
     <<: *mrs-ip
     path: ./ruleset/custom-direct-ip.mrs
-    url: https://fastly.jsdelivr.net/gh/WillLiang713/sift-ruleset-mirror@main/ruleset/custom-direct-ip.mrs
+    url: https://raw.githubusercontent.com/WillLiang713/sift-ruleset-mirror/main/ruleset/custom-direct-ip.mrs
   cn:
     <<: *mrs-domain
     path: ./ruleset/cn.mrs
-    url: https://fastly.jsdelivr.net/gh/WillLiang713/sift-ruleset-mirror@main/ruleset/cn.mrs
+    url: https://raw.githubusercontent.com/WillLiang713/sift-ruleset-mirror/main/ruleset/cn.mrs
   cnip:
     <<: *mrs-ip
     path: ./ruleset/cnip.mrs
-    url: https://fastly.jsdelivr.net/gh/WillLiang713/sift-ruleset-mirror@main/ruleset/cnip.mrs
+    url: https://raw.githubusercontent.com/WillLiang713/sift-ruleset-mirror/main/ruleset/cnip.mrs
 
 rules:
   - RULE-SET,private,DIRECT
