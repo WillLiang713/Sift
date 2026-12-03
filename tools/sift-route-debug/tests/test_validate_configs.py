@@ -17,8 +17,9 @@ import validate_configs as vc  # noqa: E402
 import matrix_route as mr  # noqa: E402
 import update_cache as uc  # noqa: E402
 
-# cdn.jsdelivr.net 在中国移动直连会被 RST，规则集只能直连拉取，故固定用同源的 Fastly 边缘。
-ALLOWED_PROVIDER_HOSTS = {"fastly.jsdelivr.net"}
+# raw.githubusercontent.com 的 IPv4 直连在国内部分链路会被 RST，规则集统一经「节点选择」下载。
+ALLOWED_PROVIDER_HOSTS = {"raw.githubusercontent.com"}
+PROVIDER_PROXY = "节点选择"
 
 
 class ValidateConfigsTest(unittest.TestCase):
@@ -68,13 +69,28 @@ class ValidateConfigsTest(unittest.TestCase):
     def test_rule_provider_hosts_stay_mobile_friendly(self) -> None:
         for path in vc.discover_templates([]):
             relative = path.relative_to(vc.REPO_ROOT).as_posix()
+            text = path.read_text(encoding="utf-8")
+            anchors = {
+                f"*{match.group(1)}": match.group(2)
+                for match in re.finditer(r"&(mrs-\w+)\s+\{(.*)\}", text)
+            }
             for name, fields in uc.parse_template(path)["providers"].items():
                 host = urlparse(fields.get("url", "")).hostname or ""
+                reference = fields.get("<<")
+                inherited = anchors.get(reference, "") if reference else ""
+                proxy = fields.get("proxy") or (
+                    PROVIDER_PROXY if f"proxy: {PROVIDER_PROXY}" in inherited else None
+                )
                 with self.subTest(template=relative, provider=name):
                     self.assertIn(
                         host,
                         ALLOWED_PROVIDER_HOSTS,
-                        f"{relative} 的 {name} 使用 {host}，移动网络直连拉取不可靠",
+                        f"{relative} 的 {name} 使用 {host}，IPv4 直连拉取不可靠",
+                    )
+                    self.assertEqual(
+                        proxy,
+                        PROVIDER_PROXY,
+                        f"{relative} 的 {name} 应经「{PROVIDER_PROXY}」下载",
                     )
 
     def test_cache_collects_fake_ip_filter_provider(self) -> None:
