@@ -189,6 +189,33 @@ class ValidateConfigsTest(unittest.TestCase):
             with self.subTest(node=node, key=key):
                 self.assertRegex(node, anchor_values[key])
 
+    def test_whitelist_templates_use_cn_without_brand_patches(self) -> None:
+        for relative in ("rules/core.yaml", "rules/full.yaml"):
+            parsed = er.parse_template(vc.REPO_ROOT / relative)
+            with self.subTest(template=relative):
+                self.assertIn("cn", parsed.providers)
+                for removed in ("cn-lite", "tencent", "alibaba", "bilibili"):
+                    self.assertNotIn(removed, parsed.providers)
+
+    def test_full_optimizations_keep_service_routing_and_drop_other_region(self) -> None:
+        full_path = vc.REPO_ROOT / "rules/full.yaml"
+        text = full_path.read_text(encoding="utf-8")
+        self.assertNotIn("other-region-exclude", text)
+        self.assertNotIn("其他节点", text)
+        self.assertIn("interval: 300", text)
+        self.assertIn("interval: 180", text)
+
+        parsed = er.parse_template(full_path)
+        fake_ip_sets = {r.parts[1] for r in parsed.fake_ip_filter if r.parts and r.parts[0] == "RULE-SET"}
+        ns_sets = {name for names, _ in parsed.nameserver_policy for name in names}
+        route_rules = [r.raw for r in parsed.rules]
+        self.assertNotIn("ai", fake_ip_sets)
+        self.assertNotIn("telegram", fake_ip_sets)
+        self.assertNotIn("ai", ns_sets)
+        self.assertNotIn("telegram", ns_sets)
+        self.assertIn("RULE-SET,ai,AI", route_rules)
+        self.assertIn("RULE-SET,telegram,Telegram", route_rules)
+
 
 if __name__ == "__main__":
     unittest.main()

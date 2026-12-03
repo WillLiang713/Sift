@@ -87,6 +87,65 @@ class DomainProviderIndexTest(unittest.TestCase):
             self.assertEqual(hit.get("policy"), "广告拦截")
             self.assertEqual(miss.get("policy"), "节点选择")
 
+    def test_route_engine_dns_fake_ip_and_nameserver_policy(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            cache = root / "cache"
+            for name, url, content in (
+                ("proxy", "https://example.test/proxy.list", "+.google.com\n"),
+                ("cn", "https://example.test/cn.list", "+.jd.com\ndl.google.com\n"),
+            ):
+                ruleset_dir = cache / "ruleset" / er.cache_key(url)
+                ruleset_dir.mkdir(parents=True)
+                (ruleset_dir / f"{name}.list").write_text(content, encoding="utf-8")
+                (ruleset_dir / "manifest.json").write_text(
+                    f'{{"url":"{url}","file":"{name}.list"}}\n',
+                    encoding="utf-8",
+                )
+            template = root / "dns.yaml"
+            template.write_text(
+                "\n".join(
+                    [
+                        "dns:",
+                        "  fake-ip-filter:",
+                        "    - RULE-SET,proxy,fake-ip",
+                        "    - RULE-SET,cn,real-ip",
+                        "    - MATCH,fake-ip",
+                        "  nameserver: *overseas-dns",
+                        "  nameserver-policy:",
+                        '    "rule-set:proxy": *overseas-dns',
+                        '    "rule-set:cn": *domestic-dns',
+                        "rule-providers:",
+                        "  proxy:",
+                        "    type: http",
+                        "    behavior: domain",
+                        "    format: text",
+                        "    url: https://example.test/proxy.list",
+                        "  cn:",
+                        "    type: http",
+                        "    behavior: domain",
+                        "    format: text",
+                        "    url: https://example.test/cn.list",
+                        "rules:",
+                        "  - MATCH,节点选择",
+                        "",
+                    ]
+                ),
+                encoding="utf-8",
+            )
+            engine = er.RouteEngine(cache)
+            cn_dns = engine.diagnose_dns(template, "www.jd.com")
+            self.assertEqual(cn_dns.get("fake_ip"), "real-ip")
+            self.assertEqual(cn_dns.get("nameserver"), "*domestic-dns")
+
+            google_dns = engine.diagnose_dns(template, "dl.google.com")
+            self.assertEqual(google_dns.get("fake_ip"), "fake-ip")
+            self.assertEqual(google_dns.get("nameserver"), "*overseas-dns")
+
+            unlisted_dns = engine.diagnose_dns(template, "unlisted.example")
+            self.assertEqual(unlisted_dns.get("fake_ip"), "fake-ip")
+            self.assertEqual(unlisted_dns.get("nameserver"), "*overseas-dns")
+
 
 if __name__ == "__main__":
     unittest.main()

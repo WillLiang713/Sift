@@ -33,10 +33,7 @@ dns:
     - RULE-SET,games,fake-ip
     - RULE-SET,media,fake-ip
     - RULE-SET,proxy,fake-ip
-    - RULE-SET,cn-lite,real-ip
-    - RULE-SET,tencent,real-ip
-    - RULE-SET,alibaba,real-ip
-    - RULE-SET,bilibili,real-ip
+    - RULE-SET,cn,real-ip
     - MATCH,fake-ip
   default-nameserver:
     - 223.5.5.5
@@ -48,7 +45,7 @@ dns:
   nameserver-policy:
     "rule-set:private,steam-cdn-domain,custom-direct-domain,apple-cn,microsoft-cn,games-cn": *domestic-dns
     "rule-set:games,media,proxy": *overseas-dns
-    "rule-set:cn-lite,tencent,alibaba,bilibili": *domestic-dns
+    "rule-set:cn": *domestic-dns
 
 sniffer:
   enable: true
@@ -262,22 +259,10 @@ rule-providers:
     <<: *mrs-ip
     path: ./ruleset/custom-direct-ip.mrs
     url: https://raw.githubusercontent.com/Aethersailor/Custom_OpenClash_Rules/main/rule/Custom_Direct_IP.mrs
-  cn-lite:
+  cn:
     <<: *mrs-domain
-    path: ./ruleset/cn-lite.mrs
-    url: https://raw.githubusercontent.com/DustinWin/ruleset_geodata/mihomo-ruleset/cn-lite.mrs
-  tencent:
-    <<: *mrs-domain
-    path: ./ruleset/tencent.mrs
-    url: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/tencent.mrs
-  alibaba:
-    <<: *mrs-domain
-    path: ./ruleset/alibaba.mrs
-    url: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/alibaba.mrs
-  bilibili:
-    <<: *mrs-domain
-    path: ./ruleset/bilibili.mrs
-    url: https://raw.githubusercontent.com/DustinWin/ruleset_geodata/mihomo-ruleset/bilibili.mrs
+    path: ./ruleset/cn.mrs
+    url: https://raw.githubusercontent.com/DustinWin/ruleset_geodata/mihomo-ruleset/cn.mrs
 
 rules:
   - RULE-SET,private,DIRECT
@@ -292,10 +277,7 @@ rules:
   - RULE-SET,media,流媒体
   - RULE-SET,telegram,Telegram
   - RULE-SET,proxy,节点选择
-  - RULE-SET,cn-lite,全球直连
-  - RULE-SET,tencent,全球直连
-  - RULE-SET,alibaba,全球直连
-  - RULE-SET,bilibili,全球直连
+  - RULE-SET,cn,全球直连
   - RULE-SET,telegramip,Telegram,no-resolve
   - RULE-SET,privateip,DIRECT
   - RULE-SET,steam-cdn-ip,全球直连

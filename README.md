@@ -16,7 +16,7 @@
 | [gfwlist.yaml](./rules/gfwlist.yaml) | GFWlist | GFWlist 域名及 `telegram` 域名、`telegramip` 地址走节点，其余直连。 |
 | [full.yaml](./rules/full.yaml) | 完整服务组 | 按国内、AI、流媒体、游戏和 Telegram 等服务分组。流媒体按域名匹配，纯 IP 流量走其他适用规则。 |
 
-`core.yaml` 和 `full.yaml` 使用 `cn-lite` 匹配国内域名、以 `cnip` 匹配大陆 IP，并保留 `games-cn` 覆盖国内游戏域名。两档在 `proxy` 和 `cn-lite` 之后匹配腾讯、阿里巴巴、哔哩哔哩的上游域名集，补充 QQ、淘宝和哔哩哔哩的直连覆盖。服务集也可能让部分旧 `cn` 未收录的域名走国内 DNS 和直连。两档使用 Custom Direct 和 Steam CDN 的域名与 IP 规则集补充直连。规则集直接引用上游仓库发布的文件，不做改写，Custom Direct 的 Akamai 通配规则会让命中的主机直连。
+`core.yaml` 和 `full.yaml` 使用 Custom Direct 和 Steam CDN 的域名与 IP 规则集补充直连。规则集直接引用上游仓库发布的文件，不做改写，Custom Direct 的 Akamai 通配规则会让命中的主机直连。
 
 客户端每 24 小时从上游仓库的 raw 地址拉取规则集，下载经「节点选择」组，避免国内网络对 raw IPv4 的干扰。配置不包含节点。DNS 默认监听 `127.0.0.1:1053`（依赖客户端 TUN `dns-hijack` 或客户端接管，不再监听局域网 `:53`），直连出站强制使用国内 DoH（`direct-nameserver`）。OpenWrt 上的 nikki 等客户端会用 LuCI mixin（如 `nikki.mixin.dns_listen`）覆盖模板的 `listen`，这类部署要改监听端口需同时改 mixin，模板里的 `listen` 不生效。
 
@@ -24,7 +24,6 @@
 
 ## 升级迁移
 
-- 切换到新版 `core.yaml` 或 `full.yaml` 后，客户端会下载 `ruleset/cn-lite.mrs`。确认其他配置也已迁移后，可清理旧的 `ruleset/cn.mrs` 缓存。
 - `full.yaml` 已移除「其他节点」。原先选用该组的用户可在对应的策略组切换到「全部节点」并重新手选。
 
 ## 开源许可

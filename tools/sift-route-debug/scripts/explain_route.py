@@ -39,6 +39,9 @@ class Template:
     path: Path
     providers: Dict[str, Provider]
     rules: List[Rule]
+    fake_ip_filter: List[Rule] = field(default_factory=list)
+    nameserver: str = ""
+    nameserver_policy: List[Tuple[List[str], str]] = field(default_factory=list)
 
 
 @dataclass
@@ -110,7 +113,11 @@ def split_rule(raw: str) -> List[str]:
 def parse_template(path: Path) -> Template:
     providers: Dict[str, Provider] = {}
     rules: List[Rule] = []
+    fake_ip_filter: List[Rule] = []
+    nameserver = ""
+    nameserver_policy: List[Tuple[List[str], str]] = []
     section: Optional[str] = None
+    dns_subsection: Optional[str] = None
     provider: Optional[str] = None
 
     with path.open("r", encoding="utf-8") as handle:
@@ -122,9 +129,37 @@ def parse_template(path: Path) -> Template:
 
             if line and not line.startswith(" ") and not line.startswith("- ") and ":" in line:
                 section = line.split(":", 1)[0].strip()
+                dns_subsection = None
                 provider = None
                 if section != "rules":
                     continue
+
+            if section == "dns":
+                indent = len(line) - len(line.lstrip(" "))
+                if indent == 2 and ":" in stripped:
+                    key, value = stripped.split(":", 1)
+                    key = key.strip()
+                    dns_subsection = key if key in {"fake-ip-filter", "nameserver-policy"} else None
+                    if key == "nameserver":
+                        nameserver = clean_value(value)
+                    continue
+                if dns_subsection == "fake-ip-filter" and indent >= 4 and stripped.startswith("- "):
+                    raw = strip_comment(stripped[2:]).strip()
+                    if raw:
+                        fake_ip_filter.append(Rule(line_no=line_no, raw=raw, parts=split_rule(raw)))
+                    continue
+                if dns_subsection == "nameserver-policy" and indent >= 4 and ":" in stripped:
+                    raw_key, raw_value = stripped.rsplit(":", 1)
+                    key_text = clean_value(raw_key)
+                    if key_text.startswith("rule-set:"):
+                        names = [
+                            name.strip()
+                            for name in key_text.removeprefix("rule-set:").split(",")
+                            if name.strip()
+                        ]
+                        nameserver_policy.append((names, clean_value(raw_value)))
+                    continue
+                continue
 
             if section == "rule-providers":
                 if line.startswith("  ") and not line.startswith("    ") and stripped.endswith(":"):
@@ -152,7 +187,14 @@ def parse_template(path: Path) -> Template:
                 if raw:
                     rules.append(Rule(line_no=line_no, raw=raw, parts=split_rule(raw)))
 
-    return Template(path=path, providers=providers, rules=rules)
+    return Template(
+        path=path,
+        providers=providers,
+        rules=rules,
+        fake_ip_filter=fake_ip_filter,
+        nameserver=nameserver,
+        nameserver_policy=nameserver_policy,
+    )
 
 
 def cache_key(url: str) -> str:
@@ -333,11 +375,60 @@ class RouteEngine:
         template = self.load_template(template_path)
         if input_ip(target):
             return self._diagnose_ruleset_ip(template, target)
-        return self._diagnose_ruleset_domain(template, target)
+        return self._diagnose_domain_rules(template, template.rules, target)
 
-    def _diagnose_ruleset_domain(self, template: Template, domain: str) -> Dict[str, Optional[str]]:
+    def diagnose_dns(self, template_path: Path, target: str) -> Dict[str, Optional[str]]:
+        if input_ip(target):
+            return {}
+        template = self.load_template(template_path)
+        fake_ip_hit = self._diagnose_domain_rules(template, template.fake_ip_filter, target)
+
         missing: List[str] = []
-        for rule in template.rules:
+        ns_result: Optional[str] = None
+        ns_rule: Optional[str] = None
+        for provider_names, upstream in template.nameserver_policy:
+            for name in provider_names:
+                provider = template.providers.get(name)
+                if not provider or provider.behavior.lower() == "ipcidr":
+                    continue
+                provider_file = resolve_provider_file(provider, self.cache_dir)
+                if not provider_file:
+                    missing.append(provider.name)
+                    continue
+                if self.domain_index_for(provider_file).match(target):
+                    ns_result = upstream
+                    ns_rule = f"rule-set:{name}"
+                    break
+            if ns_result is not None:
+                break
+
+        if ns_result is None:
+            if missing:
+                return {
+                    "fake_ip": fake_ip_hit.get("policy"),
+                    "fake_ip_rule": fake_ip_hit.get("rule"),
+                    "nameserver": None,
+                    "nameserver_rule": None,
+                    "raw": "missing cache: " + ", ".join(missing),
+                }
+            ns_result = template.nameserver or None
+            ns_rule = "nameserver"
+
+        return {
+            "fake_ip": fake_ip_hit.get("policy"),
+            "fake_ip_rule": fake_ip_hit.get("rule"),
+            "nameserver": ns_result,
+            "nameserver_rule": ns_rule,
+        }
+
+    def _diagnose_domain_rules(
+        self,
+        template: Template,
+        rules: Sequence[Rule],
+        domain: str,
+    ) -> Dict[str, Optional[str]]:
+        missing: List[str] = []
+        for rule in rules:
             if not rule.parts:
                 continue
             kind = rule.parts[0].upper()

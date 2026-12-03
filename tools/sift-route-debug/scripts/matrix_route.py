@@ -113,6 +113,20 @@ DEFAULT_DOMAINS: List[str] = [
     "www.qq.com",
     "www.taobao.com",
     "www.bilibili.com",
+    "www.jd.com",
+    "www.163.com",
+    "www.xiaomi.com",
+    "www.huawei.com",
+    "www.weibo.com",
+    "www.xiaohongshu.com",
+    "www.iqiyi.com",
+    "www.ctrip.com",
+    "www.didichuxing.com",
+    "www.cmbchina.com",
+    "www.volcengine.com",
+    "feishucdn.com",
+    "intltencentcos.com",
+    "ae-rus.net",
     "adobe.com",
     "pool.ntp.org",
     "cn.pool.ntp.org",
@@ -138,15 +152,15 @@ SHORT = {
 }
 
 Expectation = Tuple[str, Sequence[str], Set[str], str]
+DnsExpectation = Tuple[str, Sequence[str], str, str, str]
 
 
 def default_expectations() -> Sequence[Expectation]:
     """Per-template product contract.
 
     ``Sift`` is the mainland whitelist: private / custom-direct-domain /
-    custom-direct-ip / apple-cn / microsoft-cn / games-cn / cn-lite / cnip /
-    Tencent / Alibaba / Bilibili / Steam CDN and mainland IPs go direct.
-    Remaining traffic goes to 节点选择.
+    custom-direct-ip / apple-cn / microsoft-cn / games-cn / cn / cnip /
+    Steam CDN and mainland IPs go direct. Remaining traffic goes to 节点选择.
     ``Sift-GFW`` proxies ``telegram``, ``telegramip`` and ``gfw``, everything else goes
     direct. ``Sift-Full`` uses
     DustinWin service sets plus custom-direct-domain / custom-direct-ip and
@@ -159,8 +173,24 @@ def default_expectations() -> Sequence[Expectation]:
     checks stay on ``proxy`` or a service group. AI/media/games/Telegram(+IP) go
     to theirs, ``proxy`` to 节点选择, MATCH to 漏网之鱼.
     """
+    cn_major_sites = (
+        "www.jd.com",
+        "www.163.com",
+        "www.xiaomi.com",
+        "www.huawei.com",
+        "www.weibo.com",
+        "www.xiaohongshu.com",
+        "www.iqiyi.com",
+        "www.ctrip.com",
+        "www.didichuxing.com",
+        "www.cmbchina.com",
+        "www.volcengine.com",
+        "feishucdn.com",
+    )
+    overseas_cn_brand_sites = ("intltencentcos.com", "ae-rus.net")
     whitelist_direct = ("localhost", "metacubex.github.io", "www.baidu.com", "www.qq.com",
-                        "www.taobao.com", "www.bilibili.com", "192.168.1.1", "223.5.5.5",
+                        "www.taobao.com", "www.bilibili.com", *cn_major_sites,
+                        "192.168.1.1", "223.5.5.5",
                         "st.dl.eccdnx.com", "45.121.184.5", "198.41.192.1",
                         "adobe.com", "pool.ntp.org", "steamcdn-a.akamaihd.net",
                         "cn.pool.ntp.org", "msftconnecttest.com", "msftncsi.com",
@@ -173,13 +203,14 @@ def default_expectations() -> Sequence[Expectation]:
                         "download.windowsupdate.com")
     whitelist_proxy = ("play.googleapis.com", "googleapis.cn", "services.googleapis.cn",
                        "xn--ngstr-lra8j.com", "github.com", "8.8.8.8", "149.154.167.50",
-                       "unlisted-sift-probe-73921.com",
+                       "unlisted-sift-probe-73921.com", *overseas_cn_brand_sites,
                        "store.steampowered.com", "steamcommunity.com", "web.telegram.org", "toncenter.com",
                        "office.com", "onedrive.live.com", "www.google.cn",
                        "www.microsoft.com", "steamcontent.com")
     whitelist_ai = ("chatgpt.com", "openai.com", "claude.ai")
     gfwlist_direct = ("localhost", "www.baidu.com", "www.qq.com", "www.taobao.com",
-                      "www.bilibili.com", "192.168.1.1", "223.5.5.5", "8.8.8.8",
+                      "www.bilibili.com", *cn_major_sites, *overseas_cn_brand_sites,
+                      "192.168.1.1", "223.5.5.5", "8.8.8.8",
                       "googleapis.cn", "services.googleapis.cn",
                       "unlisted-sift-probe-73921.com",
                       "cm.steampowered.com", "steamcontent.com", "steamserver.net",
@@ -195,7 +226,10 @@ def default_expectations() -> Sequence[Expectation]:
         ("localhost", "DIRECT"),
         ("www.baidu.com", "全球直连"),
         ("www.qq.com", "全球直连"),
+        ("www.taobao.com", "全球直连"),
         ("www.bilibili.com", "全球直连"),
+        *((d, "全球直连") for d in cn_major_sites),
+        *((d, "漏网之鱼") for d in overseas_cn_brand_sites),
         ("223.5.5.5", "全球直连"),
         ("apps.apple.com", "全球直连"),
         ("www.apple.com", "全球直连"),
@@ -250,6 +284,54 @@ def default_expectations() -> Sequence[Expectation]:
             + [(d, [GFWLIST], {"DIRECT"}, "FAIL") for d in gfwlist_direct]
             + [(d, [GFWLIST], {"节点选择"}, "FAIL") for d in gfwlist_proxy]
             + [(d, [FULL], {policy}, "FAIL") for d, policy in full_groups])
+
+
+def default_dns_expectations() -> Sequence[DnsExpectation]:
+    """Fake-IP and nameserver-policy contract for representative domains."""
+    domestic_domains = (
+        "www.baidu.com",
+        "www.qq.com",
+        "www.taobao.com",
+        "www.bilibili.com",
+        "www.jd.com",
+        "www.163.com",
+        "www.xiaomi.com",
+        "www.huawei.com",
+        "www.weibo.com",
+        "www.xiaohongshu.com",
+        "www.iqiyi.com",
+        "www.ctrip.com",
+        "www.didichuxing.com",
+        "www.cmbchina.com",
+        "www.volcengine.com",
+        "feishucdn.com",
+        "apps.apple.com",
+        "download.windowsupdate.com",
+        "gstatic.cn",
+    )
+    overseas_domains = (
+        "dl.google.com",
+        "update.googleapis.com",
+        "fonts.googleapis.com",
+        "fonts.gstatic.com",
+        "connectivitycheck.gstatic.com",
+        "mtalk.google.com",
+        "www.google.cn",
+        "googleapis.cn",
+        "chatgpt.com",
+        "web.telegram.org",
+        "www.youtube.com",
+        "intltencentcos.com",
+        "ae-rus.net",
+    )
+    gfw_domestic = ("www.baidu.com", "www.jd.com", "intltencentcos.com", "ae-rus.net")
+    gfw_overseas = ("www.google.com", "www.google.cn", "web.telegram.org", "chatgpt.com")
+    return (
+        [(d, [WHITELIST, FULL], "real-ip", "*domestic-dns", "FAIL") for d in domestic_domains]
+        + [(d, [WHITELIST, FULL], "fake-ip", "*overseas-dns", "FAIL") for d in overseas_domains]
+        + [(d, [GFWLIST], "real-ip", "*domestic-dns", "FAIL") for d in gfw_domestic]
+        + [(d, [GFWLIST], "fake-ip", "*overseas-dns", "FAIL") for d in gfw_overseas]
+    )
 
 
 def update_all_caches(cache_dir: Path, labels: Sequence[str]) -> bool:
@@ -336,6 +418,45 @@ def run_expectations(
     return fails, warns
 
 
+def run_dns_expectations(
+    engine: er.RouteEngine,
+    labels: Sequence[str],
+    domains: Sequence[str],
+    expectations: Sequence[DnsExpectation],
+) -> Tuple[int, int]:
+    fails = 0
+    warns = 0
+    domain_set = set(domains)
+    label_set = set(labels)
+    template_paths = {label: (REPO_ROOT / TEMPLATES[label]) for label in labels}
+
+    print()
+    print("=" * 130)
+    print("DNS ASSERTIONS")
+    print("-" * 130)
+    for domain, labs, want_fake_ip, want_ns, level in expectations:
+        if domain not in domain_set:
+            continue
+        for lab in labs:
+            if lab not in label_set:
+                continue
+            detail = engine.diagnose_dns(template_paths[lab], domain)
+            got_fake_ip = detail.get("fake_ip")
+            got_ns = detail.get("nameserver")
+            if got_fake_ip != want_fake_ip or got_ns != want_ns:
+                if level == "FAIL":
+                    fails += 1
+                else:
+                    warns += 1
+                print(
+                    f"  [{level}] {domain} @ {lab}: "
+                    f"got ({got_fake_ip!r}, {got_ns!r}), want ({want_fake_ip!r}, {want_ns!r})"
+                )
+            else:
+                print(f"  [OK] {domain} @ {lab}: {got_fake_ip}, {got_ns}")
+    return fails, warns
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -397,6 +518,11 @@ def main() -> int:
 
     expectations = default_expectations()
     fails, warns = run_expectations(results, expectations)
+    dns_fails, dns_warns = run_dns_expectations(
+        engine, labels, domains, default_dns_expectations()
+    )
+    fails += dns_fails
+    warns += dns_warns
 
     print()
     print("=" * 130)

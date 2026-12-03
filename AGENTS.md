@@ -23,12 +23,10 @@ Sift 维护三档 Mihomo 无节点分流模板：`rules/core.yaml`（大陆白�
 - 规则主源仍以 DustinWin 为主；Aethersailor / MetaCubeX 等仅作窄补充（如 Custom Direct、Steam CDN IP、Telegram 域名）。
 - `custom-direct-domain` / `custom-direct-ip` 和 `steam-cdn-domain` / `steam-cdn-ip` 仅供 `core.yaml` 和 `full.yaml` 使用。Custom Direct 保留紧随私有网络的直连优先级，`steam-cdn-domain` 在两者之间补充 Steam CDN 直连。规则集直接引用上游集合，不做剔除。
 - Akamai 前端主机按上游集合归类：`custom-direct-domain` 的 `+.akamaihd.net` / `+.akamaized.net` / `+.sunrisecontent.akamaized.net` 会让命中的主机在 `core.yaml` / `full.yaml` 直连，`gfwlist.yaml` 由 `gfw` 集决定。`steam-cdn-domain` 保留上游的 `+.steamserver.net`。模板不维护手写域名表。
-- `core.yaml` 与 `full.yaml` 使用 `cn-lite` 匹配国内域名，保留 `cnip` 作为大陆 IP 兜底，并保留 `games-cn` 以覆盖 `cn-lite` 未收录的国内游戏域名。
-- 两档在 `cn-lite` 之后引用 MetaCubeX 的 `tencent`、`alibaba` 和 DustinWin 的 `bilibili` MRS，以补充 QQ、淘宝、哔哩哔哩等国内服务的直连覆盖。三组在 DNS 和路由中均排在 `proxy` 之后。
 - 直连域名集合在 `fake-ip-filter` 标 `real-ip`，并让 `nameserver-policy` 走国内 DNS；`custom-direct-domain` 的策略项排在 `proxy` 之前。
 - `apple-cn` 在 `core.yaml` 与 `full.yaml` 一律直连（国内有 CDN，且 Apple 按出口 IP 判商店地区；`proxy` 集的 `+.apple.com` 会先吃掉它，必须把 `apple-cn` 排在 `proxy` 前面）；`gfwlist.yaml` 靠 `MATCH,DIRECT` 已直连，不重复引入。
 - `microsoft-cn` 在 `core.yaml` 与 `full.yaml` 一律直连（排在 `proxy` 前面，避免 Windows 更新与微软国内服务被 `proxy` 抢先命中）；`gfwlist.yaml` 靠 `MATCH,DIRECT` 已直连，不重复引入。
-- 不引入 `google-cn`。`gstatic.cn` 由 `cn-lite` 直连，当前 `google.cn` 在 `core.yaml` / `full.yaml` 先命中 `proxy`，在 `gfwlist.yaml` 命中 `gfw`。`google-cn` 还包含 `dl.google.com`、`fonts.googleapis.com`、`fonts.gstatic.com`、`update.googleapis.com`、`mtalk.google.com`、`connectivitycheck.gstatic.com`，排在 `proxy` 之前会把这些国内直连不通的域名强制直连。
+- 不引入 `google-cn`。`gstatic.cn` 由 `cn` 直连，当前 `google.cn` 在 `core.yaml` / `full.yaml` 先命中 `proxy`，在 `gfwlist.yaml` 命中 `gfw`。`google-cn` 还包含 `dl.google.com`、`fonts.googleapis.com`、`fonts.gstatic.com`、`update.googleapis.com`、`mtalk.google.com`、`connectivitycheck.gstatic.com`，排在 `proxy` 之前会把这些国内直连不通的域名强制直连。
 - 保留 include-all 与信息节点 exclude-filter；三档健康检查统一 `expected-status: 204`、`lazy: true`（空闲时不探测，有流量经过时仍按各自 interval 检查）。
 - `core.yaml` 与 `full.yaml` 用低唤醒长连接档（减少晚高峰出口抖动与移动端唤醒）：url-test interval 300、timeout 5000、tolerance 150、max-failed-times 2；fallback interval 180、timeout 5000、max-failed-times 1。
 - `gfwlist.yaml` 用快速故障转移档：url-test interval 60、timeout 3000、tolerance 50、max-failed-times 2；fallback interval 30、timeout 2000、max-failed-times 1。
@@ -36,9 +34,7 @@ Sift 维护三档 Mihomo 无节点分流模板：`rules/core.yaml`（大陆白�
 
 `core.yaml` / `gfwlist.yaml`：策略组保持精简（节点选择 / 自动测速 / 故障转移 / 全部节点），不恢复品牌独立组。
 
-`full.yaml`：保留服务组及香港、新加坡、日本、美国、澳门、台湾六个地区组。已移除「其他节点」，手选冷门地区使用「全部节点」。`apple-cn` / `microsoft-cn` / `games-cn` → 全球直连。流媒体匹配 `media` 域名集，纯 IP 流量继续匹配后续规则。
-
-客户端升级至新版 `core.yaml` 或 `full.yaml` 后，可清理旧的 `ruleset/cn.mrs` 缓存。
+`full.yaml`：保留服务组及香港、新加坡、日本、美国、澳门、台湾六个地区组。已移除「其他节点」，手选冷门地区使用「全部节点」。DNS 阶段省略被 `proxy` 完全覆盖的 `ai` / `telegram` 重复查表，路由仍按服务组分流。`apple-cn` / `microsoft-cn` / `games-cn` → 全球直连。流媒体匹配 `media` 域名集，纯 IP 流量继续匹配后续规则。
 
 ## 本地工具（tools/sift-route-debug）
 
