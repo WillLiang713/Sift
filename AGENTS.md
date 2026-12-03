@@ -11,9 +11,9 @@ Sift 维护三档 Mihomo 无节点分流模板：`rules/core.yaml`（大陆白�
 - **尽可能使用 MRS**（`format: mrs`）作为 rule-provider 交付格式，优先于 `.list` / classical 文本集，以降低加载体积与匹配开销、保证性能。
 - 三档模板的 domain / ipcidr 提供者默认走 MRS 锚点（如 `mrs-domain` / `mrs-ip`）；新增或更换规则源时，优先选上游已发布的 `.mrs`。
 - 三档 rule-provider 的单文件 `size-limit` 为 10 MiB（`10485760`）。
-- rule-provider 统一带 `header: {Accept-Encoding: [identity]}`：Fastly 按 `Accept-Encoding` 分缓存变体，jsDelivr purge 只清 identity 变体，gzip 变体会滞留到 `s-maxage`（12h）之后；MRS 已是 zstd 压缩，identity 体积更小。
+- rule-provider 统一带 `header: {Accept-Encoding: [identity]}`：MRS 已是 zstd 压缩，避免 CDN 再按 `Accept-Encoding` 分一次缓存变体，identity 体积也更小。
 - 仅当上游没有可用 MRS、或必须保留 classical 语义时，才允许临时使用其他格式，并在 PR 说明原因与回退计划。
-- 统一由 `fastly.jsdelivr.net` 交付 `WillLiang713/sift-ruleset-mirror@main/ruleset/<name>.mrs`。镜像每天从 GitHub raw 的上游分支逐字节同步，不改写、不派生、不过滤内容。DustinWin 的 `@mihomo-ruleset` 在 jsDelivr 会解析到同名标签并按不可变内容长期缓存，无法跟进分支更新。镜像须使用分支 ref，并避免创建同名标签。Fastly 与 `cdn.jsdelivr.net` 同源同内容。`cdn.jsdelivr.net` 在中国移动直连会被 RST（2026-11 实测移动探测点 0/9，换域名后 9/9），而 provider 以 `proxy: DIRECT` 拉取，不要把主机改回去。
+- 规则集直接引用上游仓库的 raw 地址：DustinWin `ruleset_geodata@mihomo-ruleset`、Aethersailor `Custom_OpenClash_Rules@main/rule`、MetaCubeX `meta-rules-dat@meta`，不改写、不派生、不过滤内容。provider 的 `proxy` 统一为 `节点选择`，经代理下载：国内部分链路直连 `raw.githubusercontent.com` 的 IPv4 会被 RST（2026-12 实测公司 5G 链路 13 个全部 EOF，home 链路正常），IPv6 直连正常但客户端 `ipv6: false` 只解析 A 记录。曾用 `fastly.jsdelivr.net` 镜像中转，因分支缓存 `s-maxage` 12 小时且分支引用无法 purge，已弃用。
 - 不要把「能跑」当成「可以混用格式」：同一行为的规则集，有 MRS 就不要并行引入 `.list` / classical。
 
 ## 产品合同（摘要）
@@ -21,7 +21,7 @@ Sift 维护三档 Mihomo 无节点分流模板：`rules/core.yaml`（大陆白�
 三档共用：
 
 - 规则主源仍以 DustinWin 为主；Aethersailor / MetaCubeX 等仅作窄补充（如 Custom Direct、Steam CDN IP、Telegram 域名）。
-- `custom-direct-domain` / `custom-direct-ip` 和 `steam-cdn-domain` / `steam-cdn-ip` 仅供 `core.yaml` 和 `full.yaml` 使用。Custom Direct 保留紧随私有网络的直连优先级，`steam-cdn-domain` 在两者之间补充 Steam CDN 直连。镜像原样同步上游集合，不剔除条目。
+- `custom-direct-domain` / `custom-direct-ip` 和 `steam-cdn-domain` / `steam-cdn-ip` 仅供 `core.yaml` 和 `full.yaml` 使用。Custom Direct 保留紧随私有网络的直连优先级，`steam-cdn-domain` 在两者之间补充 Steam CDN 直连。规则集直接引用上游集合，不做剔除。
 - Akamai 前端主机按上游集合归类：`custom-direct-domain` 的 `+.akamaihd.net` / `+.akamaized.net` / `+.sunrisecontent.akamaized.net` 会让命中的主机在 `core.yaml` / `full.yaml` 直连，`gfwlist.yaml` 由 `gfw` 集决定。`steam-cdn-domain` 保留上游的 `+.steamserver.net`。模板不维护手写域名表。
 - 直连域名集合在 `fake-ip-filter` 标 `real-ip`，并让 `nameserver-policy` 走国内 DNS；`custom-direct-domain` 的策略项排在 `proxy` 之前。
 - `apple-cn` 在 `core.yaml` 与 `full.yaml` 一律直连（国内有 CDN，且 Apple 按出口 IP 判商店地区；`proxy` 集的 `+.apple.com` 会先吃掉它，必须把 `apple-cn` 排在 `proxy` 前面）；`gfwlist.yaml` 靠 `MATCH,DIRECT` 已直连，不重复引入。
