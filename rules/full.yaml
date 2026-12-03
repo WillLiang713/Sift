@@ -45,7 +45,7 @@ dns:
   direct-nameserver-follow-policy: false
   nameserver: *overseas-dns
   nameserver-policy:
-    "+.jsdelivr.net": *domestic-dns
+    "+.githubusercontent.com": *domestic-dns
     "rule-set:private,steam-cdn-domain,custom-direct-domain,apple-cn,microsoft-cn,games-cn": *domestic-dns
     "rule-set:ai,games,media,telegram,proxy": *overseas-dns
     "rule-set:cn": *domestic-dns
@@ -204,82 +204,82 @@ proxy-groups:
     proxies: *proxy-options
 
 rule-anchor:
-  mrs-domain: &mrs-domain {type: http, behavior: domain, format: mrs, interval: 86400, proxy: DIRECT, size-limit: 10485760, header: {Accept-Encoding: [identity]}}
-  mrs-ip: &mrs-ip {type: http, behavior: ipcidr, format: mrs, interval: 86400, proxy: DIRECT, size-limit: 10485760, header: {Accept-Encoding: [identity]}}
+  mrs-domain: &mrs-domain {type: http, behavior: domain, format: mrs, interval: 86400, proxy: 节点选择, size-limit: 10485760, header: {Accept-Encoding: [identity]}}
+  mrs-ip: &mrs-ip {type: http, behavior: ipcidr, format: mrs, interval: 86400, proxy: 节点选择, size-limit: 10485760, header: {Accept-Encoding: [identity]}}
 
 rule-providers:
   fakeip-filter:
     <<: *mrs-domain
     path: ./ruleset/fakeip-filter.mrs
-    url: https://fastly.jsdelivr.net/gh/WillLiang713/sift-ruleset-mirror@main/ruleset/fakeip-filter.mrs
+    url: https://raw.githubusercontent.com/DustinWin/ruleset_geodata/mihomo-ruleset/fakeip-filter.mrs
   private:
     <<: *mrs-domain
     path: ./ruleset/private.mrs
-    url: https://fastly.jsdelivr.net/gh/WillLiang713/sift-ruleset-mirror@main/ruleset/private.mrs
+    url: https://raw.githubusercontent.com/DustinWin/ruleset_geodata/mihomo-ruleset/private.mrs
   privateip:
     <<: *mrs-ip
     path: ./ruleset/privateip.mrs
-    url: https://fastly.jsdelivr.net/gh/WillLiang713/sift-ruleset-mirror@main/ruleset/privateip.mrs
+    url: https://raw.githubusercontent.com/DustinWin/ruleset_geodata/mihomo-ruleset/privateip.mrs
   apple-cn:
     <<: *mrs-domain
     path: ./ruleset/apple-cn.mrs
-    url: https://fastly.jsdelivr.net/gh/WillLiang713/sift-ruleset-mirror@main/ruleset/apple-cn.mrs
+    url: https://raw.githubusercontent.com/DustinWin/ruleset_geodata/mihomo-ruleset/apple-cn.mrs
   microsoft-cn:
     <<: *mrs-domain
     path: ./ruleset/microsoft-cn.mrs
-    url: https://fastly.jsdelivr.net/gh/WillLiang713/sift-ruleset-mirror@main/ruleset/microsoft-cn.mrs
+    url: https://raw.githubusercontent.com/DustinWin/ruleset_geodata/mihomo-ruleset/microsoft-cn.mrs
   games-cn:
     <<: *mrs-domain
     path: ./ruleset/games-cn.mrs
-    url: https://fastly.jsdelivr.net/gh/WillLiang713/sift-ruleset-mirror@main/ruleset/games-cn.mrs
+    url: https://raw.githubusercontent.com/DustinWin/ruleset_geodata/mihomo-ruleset/games-cn.mrs
   steam-cdn-domain:
     <<: *mrs-domain
     path: ./ruleset/steam-cdn-domain.mrs
-    url: https://fastly.jsdelivr.net/gh/WillLiang713/sift-ruleset-mirror@main/ruleset/steam-cdn-domain.mrs
+    url: https://raw.githubusercontent.com/Aethersailor/Custom_OpenClash_Rules/main/rule/Steam_CDN_Domain.mrs
   steam-cdn-ip:
     <<: *mrs-ip
     path: ./ruleset/steam-cdn-ip.mrs
-    url: https://fastly.jsdelivr.net/gh/WillLiang713/sift-ruleset-mirror@main/ruleset/steam-cdn-ip.mrs
+    url: https://raw.githubusercontent.com/Aethersailor/Custom_OpenClash_Rules/main/rule/Steam_CDN_IP.mrs
   ai:
     <<: *mrs-domain
     path: ./ruleset/ai.mrs
-    url: https://fastly.jsdelivr.net/gh/WillLiang713/sift-ruleset-mirror@main/ruleset/ai.mrs
+    url: https://raw.githubusercontent.com/DustinWin/ruleset_geodata/mihomo-ruleset/ai.mrs
   media:
     <<: *mrs-domain
     path: ./ruleset/media.mrs
-    url: https://fastly.jsdelivr.net/gh/WillLiang713/sift-ruleset-mirror@main/ruleset/media.mrs
+    url: https://raw.githubusercontent.com/DustinWin/ruleset_geodata/mihomo-ruleset/media.mrs
   games:
     <<: *mrs-domain
     path: ./ruleset/games.mrs
-    url: https://fastly.jsdelivr.net/gh/WillLiang713/sift-ruleset-mirror@main/ruleset/games.mrs
+    url: https://raw.githubusercontent.com/DustinWin/ruleset_geodata/mihomo-ruleset/games.mrs
   telegram:
     <<: *mrs-domain
     path: ./ruleset/telegram.mrs
-    url: https://fastly.jsdelivr.net/gh/WillLiang713/sift-ruleset-mirror@main/ruleset/telegram.mrs
+    url: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/telegram.mrs
   telegramip:
     <<: *mrs-ip
     path: ./ruleset/telegramip.mrs
-    url: https://fastly.jsdelivr.net/gh/WillLiang713/sift-ruleset-mirror@main/ruleset/telegramip.mrs
+    url: https://raw.githubusercontent.com/DustinWin/ruleset_geodata/mihomo-ruleset/telegramip.mrs
   proxy:
     <<: *mrs-domain
     path: ./ruleset/proxy.mrs
-    url: https://fastly.jsdelivr.net/gh/WillLiang713/sift-ruleset-mirror@main/ruleset/proxy.mrs
+    url: https://raw.githubusercontent.com/DustinWin/ruleset_geodata/mihomo-ruleset/proxy.mrs
   cnip:
     <<: *mrs-ip
     path: ./ruleset/cnip.mrs
-    url: https://fastly.jsdelivr.net/gh/WillLiang713/sift-ruleset-mirror@main/ruleset/cnip.mrs
+    url: https://raw.githubusercontent.com/DustinWin/ruleset_geodata/mihomo-ruleset/cnip.mrs
   custom-direct-domain:
     <<: *mrs-domain
     path: ./ruleset/custom-direct-domain.mrs
-    url: https://fastly.jsdelivr.net/gh/WillLiang713/sift-ruleset-mirror@main/ruleset/custom-direct-domain.mrs
+    url: https://raw.githubusercontent.com/Aethersailor/Custom_OpenClash_Rules/main/rule/Custom_Direct_Domain.mrs
   custom-direct-ip:
     <<: *mrs-ip
     path: ./ruleset/custom-direct-ip.mrs
-    url: https://fastly.jsdelivr.net/gh/WillLiang713/sift-ruleset-mirror@main/ruleset/custom-direct-ip.mrs
+    url: https://raw.githubusercontent.com/Aethersailor/Custom_OpenClash_Rules/main/rule/Custom_Direct_IP.mrs
   cn:
     <<: *mrs-domain
     path: ./ruleset/cn.mrs
-    url: https://fastly.jsdelivr.net/gh/WillLiang713/sift-ruleset-mirror@main/ruleset/cn.mrs
+    url: https://raw.githubusercontent.com/DustinWin/ruleset_geodata/mihomo-ruleset/cn.mrs
 
 rules:
   - RULE-SET,private,DIRECT
