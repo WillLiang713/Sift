@@ -13,10 +13,12 @@
 | 文件 | 模式 | 说明 |
 | --- | --- | --- |
 | [core.yaml](./rules/core.yaml) | 大陆白名单 | 国内服务（含 apple-cn / microsoft-cn / games-cn）直连，其余走节点选择。 |
-| [gfwlist.yaml](./rules/gfwlist.yaml) | GFWlist | GFWlist 域名走节点，其余直连。 |
-| [full.yaml](./rules/full.yaml) | 完整服务组 | 按国内、AI、流媒体、游戏和 Telegram 等服务分组。 |
+| [gfwlist.yaml](./rules/gfwlist.yaml) | GFWlist | GFWlist 域名及 `telegram` 域名、`telegramip` 地址走节点，其余直连。 |
+| [full.yaml](./rules/full.yaml) | 完整服务组 | 按国内、AI、流媒体、游戏和 Telegram 等服务分组。流媒体按域名匹配，纯 IP 流量走其他适用规则。 |
 
-规则集会从上游自动更新（单文件 `size-limit` 上限 10 MiB），配置不包含节点。DNS 默认监听 `127.0.0.1:1053`（依赖客户端 TUN `dns-hijack` 或客户端接管，不再监听局域网 `:53`），直连出站强制使用国内 DoH（`direct-nameserver`）。OpenWrt 上的 nikki 等客户端会用 LuCI mixin（如 `nikki.mixin.dns_listen`）覆盖模板的 `listen`，这类部署要改监听端口需同时改 mixin，模板里的 `listen` 不生效。
+`core.yaml` 和 `full.yaml` 使用 Custom Direct 和 Steam CDN 的域名与 IP 规则集补充直连。规则集直接引用上游仓库发布的文件，不做改写，Custom Direct 的 Akamai 通配规则会让命中的主机直连。
+
+客户端每 24 小时从上游仓库的 raw 地址拉取规则集，下载经「节点选择」组，避免国内网络对 raw IPv4 的干扰。配置不包含节点。DNS 默认监听 `127.0.0.1:1053`（依赖客户端 TUN `dns-hijack` 或客户端接管，不再监听局域网 `:53`），直连出站强制使用国内 DoH（`direct-nameserver`）。OpenWrt 上的 nikki 等客户端会用 LuCI mixin（如 `nikki.mixin.dns_listen`）覆盖模板的 `listen`，这类部署要改监听端口需同时改 mixin，模板里的 `listen` 不生效。
 
 ## 开源许可
 
