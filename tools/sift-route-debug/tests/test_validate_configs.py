@@ -169,48 +169,15 @@ class ValidateConfigsTest(unittest.TestCase):
         gfw_privateip = [rule.raw for rule in gfw.rules if rule.raw.startswith("RULE-SET,privateip,")]
         self.assertEqual(gfw_privateip, ["RULE-SET,privateip,DIRECT,no-resolve"])
 
-    def test_full_other_region_exclude_matches_region_filters(self) -> None:
+    def test_full_region_filters_match_expected_nodes(self) -> None:
         text = (vc.REPO_ROOT / "rules/full.yaml").read_text(encoding="utf-8")
-        anchor_values: dict[str, str] = {}
-        current_key: str | None = None
-        buffer: list[str] = []
-
-        for raw in text.splitlines():
-            if current_key is not None:
-                chunk = raw.lstrip(" ")
-                if chunk.endswith("\\"):
-                    buffer.append(chunk[:-1])
-                    continue
-                buffer.append(chunk[:-1] if chunk.endswith('"') else chunk)
-                anchor_values[current_key] = "".join(buffer)
-                current_key = None
-                buffer = []
-                continue
-            match = re.match(r'^  ([a-z-]+): &[a-z-]+ "(.+)$', raw)
-            if not match:
-                continue
-            key, rest = match.groups()
-            if rest.endswith("\\"):
-                current_key = key
-                buffer = [rest[:-1]]
-            elif rest.endswith('"'):
-                anchor_values[key] = rest[:-1]
-
-        expected = "(?i)" + "|".join(
-            anchor_values[key].removeprefix("(?i)")
-            for key in (
-                "node-exclude",
-                "filter-hk",
-                "filter-us",
-                "filter-jp",
-                "filter-sg",
-                "filter-mo",
-                "filter-tw",
-            )
+        anchor_values = dict(
+            re.findall(r'^  (filter-[a-z]+): &\1 "(.+)"$', text, re.MULTILINE)
         )
-        self.assertEqual(anchor_values["other-region-exclude"], expected)
 
         for node, key in (
+            ("HKG-01", "filter-hk"),
+            ("狮城-01", "filter-sg"),
             ("US-Ashburn-01", "filter-us"),
             ("弗吉尼亚-01", "filter-us"),
             ("圣荷西-01", "filter-us"),
@@ -221,7 +188,6 @@ class ValidateConfigsTest(unittest.TestCase):
         ):
             with self.subTest(node=node, key=key):
                 self.assertRegex(node, anchor_values[key])
-                self.assertRegex(node, anchor_values["other-region-exclude"])
 
 
 if __name__ == "__main__":

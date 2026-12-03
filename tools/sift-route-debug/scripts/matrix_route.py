@@ -144,8 +144,9 @@ def default_expectations() -> Sequence[Expectation]:
     """Per-template product contract.
 
     ``Sift`` is the mainland whitelist: private / custom-direct-domain /
-    custom-direct-ip / apple-cn / microsoft-cn / games-cn / cn / cnip /
-    Steam CDN and mainland IPs go direct. Remaining traffic goes to 节点选择.
+    custom-direct-ip / apple-cn / microsoft-cn / games-cn / cn-lite / cnip /
+    Tencent / Alibaba / Bilibili / Steam CDN and mainland IPs go direct.
+    Remaining traffic goes to 节点选择.
     ``Sift-GFW`` proxies ``telegram``, ``telegramip`` and ``gfw``, everything else goes
     direct. ``Sift-Full`` uses
     DustinWin service sets plus custom-direct-domain / custom-direct-ip and
