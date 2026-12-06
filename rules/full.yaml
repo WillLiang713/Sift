@@ -123,6 +123,8 @@ group-anchor:
     - 全部节点
     - DIRECT
 
+proxy-providers: {}
+
 proxy-groups:
   - name: 节点选择
     type: select
