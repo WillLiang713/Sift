@@ -103,6 +103,8 @@ group-anchor:
     max-failed-times: 1
     lazy: true
 
+proxy-providers: {}
+
 proxy-groups:
   - name: 节点选择
     type: select
