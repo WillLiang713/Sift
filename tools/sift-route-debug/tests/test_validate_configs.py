@@ -169,6 +169,18 @@ class ValidateConfigsTest(unittest.TestCase):
         gfw_privateip = [rule.raw for rule in gfw.rules if rule.raw.startswith("RULE-SET,privateip,")]
         self.assertEqual(gfw_privateip, ["RULE-SET,privateip,DIRECT,no-resolve"])
 
+    def test_node_exclusions(self) -> None:
+        for relative in mr.TEMPLATES.values():
+            text = (vc.REPO_ROOT / relative).read_text(encoding="utf-8")
+            pattern = re.search(r'^  node-exclude: &node-exclude "(.+)"$', text, re.MULTILINE)[1]
+            for node in ("香港 低流量倍率", "日本 Traffic 0.5x", "新加坡 机场专线", "美国 短距离"):
+                with self.subTest(template=relative, node=node):
+                    self.assertNotRegex(node, pattern)
+            for node in ("剩余流量 2 GB", "流量：0 GB", "套餐到期", "机场入口", "距离 3 天",
+                         "Traffic: 1GB", "流量 1.5 GB", "Traffic 5GiB", "Remaining Traffic", "Traffic Left", "Expires tomorrow"):
+                with self.subTest(template=relative, node=node):
+                    self.assertRegex(node, pattern)
+
     def test_full_region_filters_match_expected_nodes(self) -> None:
         text = (vc.REPO_ROOT / "rules/full.yaml").read_text(encoding="utf-8")
         anchor_values = dict(
@@ -176,6 +188,13 @@ class ValidateConfigsTest(unittest.TestCase):
         )
 
         for node, key in (
+            ("日本 Osaka via HK", "filter-jp"),
+            ("HK VIA Singapore", "filter-hk"),
+            ("新加坡 Singapore → US", "filter-us"),
+            ("香港中转-日本落地", "filter-jp"),
+            ("🇭🇰 HK -> 🇹🇼 TW", "filter-tw"),
+            ("香港中转-01", "filter-hk"),
+            ("澳门中转", "filter-mo"),
             ("HKG-01", "filter-hk"),
             ("狮城-01", "filter-sg"),
             ("US-Ashburn-01", "filter-us"),
@@ -187,7 +206,8 @@ class ValidateConfigsTest(unittest.TestCase):
             ("MFM-01", "filter-mo"),
         ):
             with self.subTest(node=node, key=key):
-                self.assertRegex(node, anchor_values[key])
+                matched = {k for k, pattern in anchor_values.items() if re.search(pattern, node)}
+                self.assertEqual(matched, {key})
 
     def test_whitelist_templates_use_cn_without_brand_patches(self) -> None:
         for relative in ("rules/core.yaml", "rules/full.yaml"):

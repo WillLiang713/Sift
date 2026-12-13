@@ -80,7 +80,7 @@ sniffer:
     - "ff00::/8"
 
 group-anchor:
-  node-exclude: &node-exclude "(?i)官网|流量|到期|剩余|邀请|返利|机场|订阅|通知|频道|过期|重置|套餐|网址|公告|群组|距离|Traffic|Expire"
+  node-exclude: &node-exclude "(?i)官网|到期|剩余|邀请|返利|订阅|通知|频道|过期|重置|套餐|网址|公告|群组|机场(地址|入口|名称)|流量 *(已用|用尽|耗尽|不足|[:：])|距离 *[0-9]+ *天|Traffic *([:：]|Left|Used|Remaining|Reset)|(流量|Traffic) *[0-9]+([.][0-9]+)? *[KMGT]i?B|Remaining +Traffic|Expire"
   url-test: &url-test
     type: url-test
     include-all: true

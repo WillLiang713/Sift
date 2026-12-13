@@ -47,7 +47,13 @@ TEMPLATES: Dict[str, str] = {
 }
 
 # Canonical probe domains for whole-tree regression after routing design changes.
+CUSTOM_DIRECT_OVERLAPS = ("liveperson.net", "chii.in", "tiktokcdn.com.akamaized.net")
+FULL_CN_OVERLAPS = (("amazonprimevideo.cn", "流媒体"), ("bluearchive-cn.com", "游戏平台"))
+FULL_REAL_IP_SERVICES = (("joox.com", "流媒体"), ("www.battle.net", "游戏平台"))
+
 DEFAULT_DOMAINS: List[str] = [
+    *CUSTOM_DIRECT_OVERLAPS,
+    *(d for d, _ in FULL_CN_OVERLAPS + FULL_REAL_IP_SERVICES),
     "localhost",
     "ad.doubleclick.net",
     "pagead2.googlesyndication.com",
@@ -278,12 +284,14 @@ def default_expectations() -> Sequence[Expectation]:
         ("blzddist1-a.akamaihd.net", "全球直连"),
         ("sunrisecontent.akamaized.net", "全球直连"),
     )
-    return ([(d, [WHITELIST], {"DIRECT"}, "FAIL") for d in whitelist_direct]
+    return ([(d, [WHITELIST], {"DIRECT"}, "FAIL") for d in (*whitelist_direct, *CUSTOM_DIRECT_OVERLAPS)]
             + [(d, [WHITELIST], {"节点选择"}, "FAIL") for d in whitelist_proxy]
             + [(d, [WHITELIST], {"节点选择"}, "FAIL") for d in whitelist_ai]
             + [(d, [GFWLIST], {"DIRECT"}, "FAIL") for d in gfwlist_direct]
             + [(d, [GFWLIST], {"节点选择"}, "FAIL") for d in gfwlist_proxy]
-            + [(d, [FULL], {policy}, "FAIL") for d, policy in full_groups])
+            + [(d, [FULL], {policy}, "FAIL") for d, policy in full_groups]
+            + [(d, [FULL], {"全球直连"}, "FAIL") for d in CUSTOM_DIRECT_OVERLAPS]
+            + [(d, [FULL], {policy}, "FAIL") for d, policy in FULL_CN_OVERLAPS + FULL_REAL_IP_SERVICES])
 
 
 def default_dns_expectations() -> Sequence[DnsExpectation]:
@@ -327,7 +335,9 @@ def default_dns_expectations() -> Sequence[DnsExpectation]:
     gfw_domestic = ("www.baidu.com", "www.jd.com", "intltencentcos.com", "ae-rus.net")
     gfw_overseas = ("www.google.com", "www.google.cn", "web.telegram.org", "chatgpt.com")
     return (
-        [(d, [WHITELIST, FULL], "real-ip", "*domestic-dns", "FAIL") for d in domestic_domains]
+        [(d, [WHITELIST, FULL], "real-ip", "*domestic-dns", "FAIL") for d in (*domestic_domains, *CUSTOM_DIRECT_OVERLAPS)]
+        + [(d, [FULL], "fake-ip", "*overseas-dns", "FAIL") for d, _ in FULL_CN_OVERLAPS]
+        + [(d, [FULL], "real-ip", "*overseas-dns", "FAIL") for d, _ in FULL_REAL_IP_SERVICES]
         + [(d, [WHITELIST, FULL], "fake-ip", "*overseas-dns", "FAIL") for d in overseas_domains]
         + [(d, [GFWLIST], "real-ip", "*domestic-dns", "FAIL") for d in gfw_domestic]
         + [(d, [GFWLIST], "fake-ip", "*overseas-dns", "FAIL") for d in gfw_overseas]
