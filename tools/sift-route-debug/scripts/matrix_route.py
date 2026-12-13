@@ -49,9 +49,17 @@ TEMPLATES: Dict[str, str] = {
 # Canonical probe domains for whole-tree regression after routing design changes.
 CUSTOM_DIRECT_OVERLAPS = ("liveperson.net", "chii.in", "tiktokcdn.com.akamaized.net")
 FULL_CN_OVERLAPS = (("amazonprimevideo.cn", "流媒体"), ("bluearchive-cn.com", "游戏平台"))
-FULL_REAL_IP_SERVICES = (("joox.com", "流媒体"), ("www.battle.net", "游戏平台"))
+FULL_REAL_IP_SERVICES = (("joox.com", "流媒体"), ("battle.net", "游戏平台"), ("www.battle.net", "游戏平台"))
+
+STEAM_CN_HOST = "alibaba.cdn.steampipe.steamcontent.com"
 
 DEFAULT_DOMAINS: List[str] = [
+    STEAM_CN_HOST,
+    "ton.org",
+    "router.lan",
+    "stun.l.google.com",
+    "probe.stun.l.google.com",
+    "gemini.google.com",
     *CUSTOM_DIRECT_OVERLAPS,
     *(d for d, _ in FULL_CN_OVERLAPS + FULL_REAL_IP_SERVICES),
     "localhost",
@@ -213,7 +221,7 @@ def default_expectations() -> Sequence[Expectation]:
                        "store.steampowered.com", "steamcommunity.com", "web.telegram.org", "toncenter.com",
                        "office.com", "onedrive.live.com", "www.google.cn",
                        "www.microsoft.com", "steamcontent.com")
-    whitelist_ai = ("chatgpt.com", "openai.com", "claude.ai")
+    whitelist_ai = ("chatgpt.com", "openai.com", "claude.ai", "gemini.google.com")
     gfwlist_direct = ("localhost", "www.baidu.com", "www.qq.com", "www.taobao.com",
                       "www.bilibili.com", *cn_major_sites, *overseas_cn_brand_sites,
                       "192.168.1.1", "223.5.5.5", "8.8.8.8",
@@ -259,7 +267,7 @@ def default_expectations() -> Sequence[Expectation]:
         ("redirector.gvt1.com", "节点选择"),
         ("www.youtube.com", "流媒体"),
         ("iq.com", "全球直连"),
-        ("chatgpt.com", "AI"),
+        *((d, "AI") for d in whitelist_ai),
         ("github.com", "节点选择"),
         ("web.telegram.org", "Telegram"),
         ("toncenter.com", "Telegram"),
@@ -284,7 +292,17 @@ def default_expectations() -> Sequence[Expectation]:
         ("blzddist1-a.akamaihd.net", "全球直连"),
         ("sunrisecontent.akamaized.net", "全球直连"),
     )
-    return ([(d, [WHITELIST], {"DIRECT"}, "FAIL") for d in (*whitelist_direct, *CUSTOM_DIRECT_OVERLAPS)]
+    return ([("router.lan", [WHITELIST, FULL, GFWLIST], {"DIRECT"}, "FAIL"),
+             ("metacubex.github.io", [FULL, GFWLIST], {"DIRECT"}, "FAIL"),
+             (STEAM_CN_HOST, [WHITELIST, GFWLIST], {"DIRECT"}, "FAIL"),
+             (STEAM_CN_HOST, [FULL], {"全球直连"}, "FAIL"),
+             ("ton.org", [WHITELIST, GFWLIST], {"节点选择"}, "FAIL"),
+             ("ton.org", [FULL], {"Telegram"}, "FAIL")]
+            + [(d, [WHITELIST, FULL, GFWLIST], {"节点选择"}, "FAIL")
+               for d in ("stun.l.google.com", "probe.stun.l.google.com")]
+            + [(d, [WHITELIST], {"节点选择"}, "FAIL") for d, _ in FULL_REAL_IP_SERVICES]
+            + [(d, [GFWLIST], {"DIRECT"}, "FAIL") for d, _ in FULL_REAL_IP_SERVICES]
+            + [(d, [WHITELIST], {"DIRECT"}, "FAIL") for d in (*whitelist_direct, *CUSTOM_DIRECT_OVERLAPS)]
             + [(d, [WHITELIST], {"节点选择"}, "FAIL") for d in whitelist_proxy]
             + [(d, [WHITELIST], {"节点选择"}, "FAIL") for d in whitelist_ai]
             + [(d, [GFWLIST], {"DIRECT"}, "FAIL") for d in gfwlist_direct]
@@ -296,6 +314,7 @@ def default_expectations() -> Sequence[Expectation]:
 
 def default_dns_expectations() -> Sequence[DnsExpectation]:
     """Fake-IP and nameserver-policy contract for representative domains."""
+    all_templates = [WHITELIST, FULL, GFWLIST]
     domestic_domains = (
         "www.baidu.com",
         "www.qq.com",
@@ -335,9 +354,17 @@ def default_dns_expectations() -> Sequence[DnsExpectation]:
     gfw_domestic = ("www.baidu.com", "www.jd.com", "intltencentcos.com", "ae-rus.net")
     gfw_overseas = ("www.google.com", "www.google.cn", "web.telegram.org", "chatgpt.com")
     return (
-        [(d, [WHITELIST, FULL], "real-ip", "*domestic-dns", "FAIL") for d in (*domestic_domains, *CUSTOM_DIRECT_OVERLAPS)]
+        [(d, all_templates, "real-ip", "*domestic-dns", "FAIL")
+         for d in ("router.lan", "metacubex.github.io", STEAM_CN_HOST)]
+        + [("ton.org", all_templates, "fake-ip", "*overseas-dns", "FAIL"),
+         ("stun.l.google.com", all_templates, "real-ip", "*overseas-dns", "FAIL"),
+         ("probe.stun.l.google.com", all_templates, "fake-ip", "*overseas-dns", "FAIL")]
+        + [(d, all_templates, "fake-ip", "*overseas-dns", "FAIL")
+           for d in ("claude.ai", "gemini.google.com", "www.netflix.com")]
+        + [(d, [WHITELIST, FULL], "real-ip", "*domestic-dns", "FAIL") for d in (*domestic_domains, *CUSTOM_DIRECT_OVERLAPS)]
         + [(d, [FULL], "fake-ip", "*overseas-dns", "FAIL") for d, _ in FULL_CN_OVERLAPS]
-        + [(d, [FULL], "real-ip", "*overseas-dns", "FAIL") for d, _ in FULL_REAL_IP_SERVICES]
+        + [(d, [WHITELIST, FULL], "real-ip", "*overseas-dns", "FAIL") for d, _ in FULL_REAL_IP_SERVICES]
+        + [(d, [GFWLIST], "real-ip", "*domestic-dns", "FAIL") for d, _ in FULL_REAL_IP_SERVICES]
         + [(d, [WHITELIST, FULL], "fake-ip", "*overseas-dns", "FAIL") for d in overseas_domains]
         + [(d, [GFWLIST], "real-ip", "*domestic-dns", "FAIL") for d in gfw_domestic]
         + [(d, [GFWLIST], "fake-ip", "*overseas-dns", "FAIL") for d in gfw_overseas]

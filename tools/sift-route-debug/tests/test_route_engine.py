@@ -52,6 +52,16 @@ class DomainProviderIndexTest(unittest.TestCase):
             self.assertEqual(index.match("a.cdn.example.com")[1], "+.cdn.example.com")
             self.assertEqual(index.match("www.example.com")[1], "DOMAIN-SUFFIX,example.com")
 
+    def test_decoded_mrs_host_is_exact_unless_suffix_is_explicit(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            path = Path(temp_dir) / "filter.list"
+            path.write_text("time.example.org\n+.cdn.example.org\n", encoding="utf-8")
+            index = er.build_domain_index(path)
+            self.assertIsNotNone(index.match("TIME.example.org."))
+            self.assertIsNone(index.match("probe.time.example.org"))
+            self.assertIsNotNone(index.match("cdn.example.org"))
+            self.assertIsNotNone(index.match("probe.cdn.example.org"))
+
     def test_route_engine_ruleset_domain(self) -> None:
         with tempfile.TemporaryDirectory() as temp_dir:
             root = Path(temp_dir)
@@ -145,6 +155,13 @@ class DomainProviderIndexTest(unittest.TestCase):
             unlisted_dns = engine.diagnose_dns(template, "unlisted.example")
             self.assertEqual(unlisted_dns.get("fake_ip"), "fake-ip")
             self.assertEqual(unlisted_dns.get("nameserver"), "*overseas-dns")
+
+            # A later CN hit cannot prove the answer when the earlier proxy set is missing.
+            proxy_dir = cache / "ruleset" / er.cache_key("https://example.test/proxy.list")
+            (proxy_dir / "proxy.list").unlink()
+            incomplete = engine.diagnose_dns(template, "dl.google.com")
+            self.assertEqual(incomplete.get("raw"), "missing cache: proxy")
+            self.assertIsNone(incomplete.get("fake_ip"))
 
 
 if __name__ == "__main__":

@@ -181,6 +181,45 @@ class ValidateConfigsTest(unittest.TestCase):
                 with self.subTest(template=relative, node=node):
                     self.assertRegex(node, pattern)
 
+    def test_health_check_profiles(self) -> None:
+        for path in vc.discover_templates([]):
+            text = path.read_text(encoding="utf-8")
+            fast = path.stem == "gfwlist"
+            profiles = {
+                "url-test": (60, 3000, 2, 50) if fast else (300, 5000, 2, 150),
+                "fallback": (30, 2000, 1, None) if fast else (180, 5000, 1, None),
+            }
+            anchors = dict(re.findall(r"^  [\w-]+: &([\w-]+)\n((?:    .+\n)+)", text, re.M))
+            groups = dict(re.findall(r"^  - name: (.+)\n((?:    .+\n)+)", text, re.M))
+            with self.subTest(template=path.name, group="节点选择"):
+                self.assertIn("      - 故障转移\n", groups["节点选择"])
+                self.assertIn("      - 全部节点\n", groups["节点选择"])
+                self.assertIn("    type: select\n", groups["全部节点"])
+                self.assertIn("    include-all: true\n", groups["全部节点"])
+
+            expected = {"自动测速": "url-test", "故障转移": "fallback"}
+            if path.stem == "full":
+                for region in ("香港", "新加坡", "日本", "美国", "澳门", "台湾"):
+                    expected[region + "节点"] = "url-test"
+
+            for name, kind in expected.items():
+                with self.subTest(template=path.name, group=name):
+                    # Match the repository's flat group anchors, including per-group overrides.
+                    fields = dict(re.findall(r"^    ([\w-]+): (.+)$", anchors[kind], re.M))
+                    self.assertIn(f"    <<: *{kind}\n", groups[name])
+                    fields.update(re.findall(r"^    ([\w-]+): (.+)$", groups[name], re.M))
+                    interval, timeout, failures, tolerance = profiles[kind]
+                    self.assertEqual(fields["type"], kind)
+                    self.assertEqual(fields["lazy"], "true")
+                    host = "www.gstatic.com" if kind == "fallback" else "cp.cloudflare.com"
+                    self.assertEqual(fields["url"], f"https://{host}/generate_204")
+                    self.assertEqual(fields["expected-status"], "204")
+                    self.assertEqual(fields["interval"], str(interval))
+                    self.assertEqual(fields["timeout"], str(timeout))
+                    self.assertEqual(fields["max-failed-times"], str(failures))
+                    if tolerance is not None:
+                        self.assertEqual(fields["tolerance"], str(tolerance))
+
     def test_full_region_filters_match_expected_nodes(self) -> None:
         text = (vc.REPO_ROOT / "rules/full.yaml").read_text(encoding="utf-8")
         anchor_values = dict(
@@ -222,8 +261,6 @@ class ValidateConfigsTest(unittest.TestCase):
         text = full_path.read_text(encoding="utf-8")
         self.assertNotIn("other-region-exclude", text)
         self.assertNotIn("其他节点", text)
-        self.assertIn("interval: 300", text)
-        self.assertIn("interval: 180", text)
 
         parsed = er.parse_template(full_path)
         fake_ip_sets = {r.parts[1] for r in parsed.fake_ip_filter if r.parts and r.parts[0] == "RULE-SET"}

@@ -104,7 +104,7 @@ group-anchor:
     type: fallback
     include-all: true
     exclude-filter: *node-exclude
-    url: https://cp.cloudflare.com/generate_204
+    url: https://www.gstatic.com/generate_204
     expected-status: 204
     interval: 180
     timeout: 5000

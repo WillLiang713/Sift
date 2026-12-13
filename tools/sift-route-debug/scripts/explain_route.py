@@ -307,7 +307,8 @@ def build_domain_index(path: Path) -> DomainProviderIndex:
         elif line.startswith("."):
             _remember_first(index.suffixes, normalize_domain(line[1:]), line_no, line)
         else:
-            _remember_first(index.suffixes, normalize_domain(line), line_no, line)
+            # Bare MRS keys match one host. Only +. also covers descendants.
+            _remember_first(index.exact, normalize_domain(line), line_no, line)
     return index
 
 
@@ -383,7 +384,9 @@ class RouteEngine:
         template = self.load_template(template_path)
         fake_ip_hit = self._diagnose_domain_rules(template, template.fake_ip_filter, target)
 
-        missing: List[str] = []
+        if fake_ip_hit.get("raw"):
+            return {"raw": fake_ip_hit["raw"]}
+
         ns_result: Optional[str] = None
         ns_rule: Optional[str] = None
         for provider_names, upstream in template.nameserver_policy:
@@ -393,8 +396,7 @@ class RouteEngine:
                     continue
                 provider_file = resolve_provider_file(provider, self.cache_dir)
                 if not provider_file:
-                    missing.append(provider.name)
-                    continue
+                    return {"raw": "missing cache: " + provider.name}
                 if self.domain_index_for(provider_file).match(target):
                     ns_result = upstream
                     ns_rule = f"rule-set:{name}"
@@ -403,14 +405,6 @@ class RouteEngine:
                 break
 
         if ns_result is None:
-            if missing:
-                return {
-                    "fake_ip": fake_ip_hit.get("policy"),
-                    "fake_ip_rule": fake_ip_hit.get("rule"),
-                    "nameserver": None,
-                    "nameserver_rule": None,
-                    "raw": "missing cache: " + ", ".join(missing),
-                }
             ns_result = template.nameserver or None
             ns_rule = "nameserver"
 
@@ -427,18 +421,11 @@ class RouteEngine:
         rules: Sequence[Rule],
         domain: str,
     ) -> Dict[str, Optional[str]]:
-        missing: List[str] = []
         for rule in rules:
             if not rule.parts:
                 continue
             kind = rule.parts[0].upper()
             if kind == "MATCH":
-                if missing:
-                    return {
-                        "policy": None,
-                        "rule": None,
-                        "raw": "missing cache: " + ", ".join(missing),
-                    }
                 return {"policy": policy_from_rule(rule.parts), "rule": rule.raw}
             if kind in ("DOMAIN", "DOMAIN-SUFFIX") and len(rule.parts) >= 3:
                 target = normalize_domain(domain)
@@ -457,8 +444,7 @@ class RouteEngine:
 
             provider_file = resolve_provider_file(provider, self.cache_dir)
             if not provider_file:
-                missing.append(provider.name)
-                continue
+                return {"policy": None, "rule": None, "raw": "missing cache: " + provider.name}
 
             matched = self.domain_index_for(provider_file).match(domain)
             if matched:
@@ -468,12 +454,6 @@ class RouteEngine:
                     "match": matched[1],
                     "provider": provider.name,
                 }
-        if missing:
-            return {
-                "policy": None,
-                "rule": None,
-                "raw": "missing cache: " + ", ".join(missing),
-            }
         return {"policy": None, "rule": None}
 
     def _diagnose_ruleset_ip(self, template: Template, target: str) -> Dict[str, Optional[str]]:
@@ -562,6 +542,16 @@ def explain_ruleset(template: Template, target: str, cache_dir: Path) -> int:
                 print(f"  provider match: {result['match']}")
         print(f"  policy: {result['policy']}")
         if mode == "domain":
+            if template.fake_ip_filter or template.nameserver_policy or template.nameserver:
+                dns = engine.diagnose_dns(template.path, target)
+                print("\nDNS policy (static, no lookup):")
+                if dns.get("raw"):
+                    print(f"  {dns['raw']}")
+                    return 2
+                if dns.get("fake_ip"):
+                    print(f"  answer mode: {dns['fake_ip']} ({dns['fake_ip_rule']})")
+                if dns.get("nameserver"):
+                    print(f"  upstream if resolved: {dns['nameserver']} ({dns['nameserver_rule']})")
             print()
             print("notes:")
             print("  IP providers were skipped for domain-only diagnosis.")
